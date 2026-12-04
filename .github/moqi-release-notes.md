@@ -36,20 +36,26 @@
 
 基于 [fcitx5-android](https://github.com/fcitx5-android/fcitx5-android)（LGPL-2.1）构建，对应源代码见上方两个 fork 的相应提交/标签。墨奇码表来自 `gaboolic/moqima-tables`（MIT），许可证文本见 [moqima-tables.LICENSE](https://github.com/choicky/fcitx5-chinese-addons/blob/feature/moqi-filter/third_party/moqima-tables.LICENSE)。英文词库 `english_lexicon.tsv` 与系统中英短语表 `cn_en_phrases.tsv` 是 GPL-3.0-only 的可分离数据文件，源自 Rime Ice/Frost；许可文本见 fcitx5-chinese-addons 的 [data-licenses/english/NOTICE](https://github.com/choicky/fcitx5-chinese-addons/blob/a20508d448dbf1578682d94f7437e03339061e43/data-licenses/english/NOTICE)。
 
-## 本次更新（v0.1.3-fusion.13 → v0.1.3-fusion.14）
+## 本次更新（v0.1.3-fusion.14 → v0.1.3-fusion.15）
 
-- 共享引擎固定到 `2145c4bf1cff8c62112b9c38db4e6032a190b280`（与 fusion-windows
-  使用的共享源一致）。共享引擎测试 `testmixedpipeline` 覆盖「中文之后接规范英文词」
-  的排序约束：旧谓词下失败，该提交下通过。英文词库、MoQi 码表、哈希与许可文件未改。
-- X-ASR 960 ms 流式：停止时补两个 960 ms 静音块（共 1920 ms，原为一个），修复较长
-  双句（约 16.2 s）末尾字符被截断的问题；流式解码改为 modified_beam_search（4 路径）。
-- 主机固定语料（7 段）对照：以**离线 X-ASR 输出为参照**（不是人工真值）的平均字错率
-  由 0.0767 降至 0.0584。这是与参照输出的一致度变化，不构成准确率提升的证明；真机
-  质量、延迟与生命周期行为仍待验收。
-- 流式模型本身仍经常不输出句末标点（7 段中 1 段带句末标点）；这是导出模型的行为，
-  应用不补句号、不猜问号。需要句末标点时请选用 X-ASR 离线。
-- FunASR Nano：模型文件、哈希与适配参数未改；30 s 保护上限（D081）保持不变。
-  所有者的质量疑虑仍未解决：主机侧未复现回归，真机体验尚未验证。
-- versionCode 182 → 192（arm64-v8a），可在 v0.1.3-fusion.13 上直接覆盖升级。
-- 2026-10-25：本版本由所有者授权直接发布为正式 Release，未等待真机验收；该授权仅
-  适用于本版本，不改变常规发布政策。真机验收仍未完成。
+- 共享引擎固定到 `a20508d448dbf1578682d94f7437e03339061e43`（Android 产品 gitlink 与
+  release-apk 工作流的 addons 提交一致）。该 pin 带来 addons PR #15（标点表受检保存）、
+  #16（翻译目录路径）、#17（R59 混输准入第二轮）、#18（R59 第三轮：R5–R8）与 #20
+  （恢复常用开发者/AI 词汇）；D091 将 canonical/literal 并存收窄到完整键入的词。混输
+  放置规则不在本说明中重复，唯一权威是 addons `im/pinyin/mixed/placement.h` 中
+  `classifyMixedPlacement` 的文档注释。
+- 英文词库 1,795 → 1,850 条：恢复 20 个品牌词（Clash、Trojan、Helm、Jenkins、Kafka、
+  Emacs、Gradle、Postman、Markdown、Flutter、Flask、Svelte、Vite、Gemini、Kimi、
+  Mistral、Perplexity、NVIDIA、Obsidian、Rime）、32 个小写技术常用词（merge、commit、
+  push、pull、branch、fork、issue、server、client、backend、frontend、debug、deploy、
+  config、token、webhook、localhost、cron、prompt、agent、embedding、compose、yarn、
+  bash、swift、spring、edge、arch、alpine、transformer、whisper、cursor）以及
+  NAT、RAG、LoRA。词库与系统中英短语表仍是 GPL-3.0-only 的可分离数据。
+- Android 固定引擎的 §3 对照结果与 Linux `a7f2528`/`171edcf` 参考**逐字节一致**
+  （自然码/全拼，纠错 None/QWERTY 的前 5 项）；已有 Windows 记录（woxdmlipho、etf、
+  T恤、到岸价）一致，未发现 Android/Windows 差异。
+- versionCode 192 → 202（arm64-v8a），可在 v0.1.3-fusion.14 上直接覆盖升级。
+- 已知问题（仅调试构建）：开启 LibIME 断言的调试构建在自然码下键入 3 字母的整串英文
+  缩写（如 mac）或某些完成词前缀时会触发 `pinyinView.size() <= 2` 断言；发布版
+  （NDEBUG）不受影响，另行立项处理。
+- 本版本未做真机验收；真机行为由所有者安装后确认。未完成验收不代表已通过。
