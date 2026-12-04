@@ -3,7 +3,7 @@
 这是 `fcitx5-android-fusion-enhanced` 的自构建发布线，包含 fcitx5-chinese-addons 的 **MoQi Auxiliary Filter**（墨奇辅助筛选）。与上游官方构建无隶属关系，请勿当作官方版本。
 
 - fcitx5-android：当前产品开发分支
-- fcitx5-chinese-addons：固定提交 `2145c4bf1cff8c62112b9c38db4e6032a190b280`
+- fcitx5-chinese-addons：固定提交 `a20508d448dbf1578682d94f7437e03339061e43`
 - 墨奇码表：[`gaboolic/moqima-tables`](https://github.com/gaboolic/moqima-tables) @ `6d8ba8f1c57466f358e682baefe11bbd0fe389ab`（MIT），SHA256 `66deab4aaba1285e3c85eb3a364c21bc08db1911b61df8e934f0d006ca7e7923`
 
 ## 安装与升级
@@ -34,7 +34,7 @@
 
 ## 许可
 
-基于 [fcitx5-android](https://github.com/fcitx5-android/fcitx5-android)（LGPL-2.1）构建，对应源代码见上方两个 fork 的相应提交/标签。墨奇码表来自 `gaboolic/moqima-tables`（MIT），许可证文本见 [moqima-tables.LICENSE](https://github.com/choicky/fcitx5-chinese-addons/blob/feature/moqi-filter/third_party/moqima-tables.LICENSE)。
+基于 [fcitx5-android](https://github.com/fcitx5-android/fcitx5-android)（LGPL-2.1）构建，对应源代码见上方两个 fork 的相应提交/标签。墨奇码表来自 `gaboolic/moqima-tables`（MIT），许可证文本见 [moqima-tables.LICENSE](https://github.com/choicky/fcitx5-chinese-addons/blob/feature/moqi-filter/third_party/moqima-tables.LICENSE)。英文词库 `english_lexicon.tsv` 与系统中英短语表 `cn_en_phrases.tsv` 是 GPL-3.0-only 的可分离数据文件，源自 Rime Ice/Frost；许可文本见 fcitx5-chinese-addons 的 [data-licenses/english/NOTICE](https://github.com/choicky/fcitx5-chinese-addons/blob/a20508d448dbf1578682d94f7437e03339061e43/data-licenses/english/NOTICE)。
 
 ## 本次更新（v0.1.3-fusion.13 → v0.1.3-fusion.14）
 

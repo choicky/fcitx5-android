@@ -20,7 +20,7 @@ on:
 # fcitx5-chinese-addons, not whatever the branch points at by then. The commit
 # and the MoQi table hash are recorded in the release notes by this workflow.
 env:
-  ADDON_COMMIT: 2145c4bf1cff8c62112b9c38db4e6032a190b280
+  ADDON_COMMIT: a20508d448dbf1578682d94f7437e03339061e43
 
 permissions:
   contents: write
