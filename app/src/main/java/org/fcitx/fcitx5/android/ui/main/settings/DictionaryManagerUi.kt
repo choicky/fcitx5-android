@@ -38,6 +38,7 @@ internal class DictionaryManagerUi(
     private val model: MainViewModel,
     private val extBEnabled: () -> Boolean,
     private val installRecords: () -> Map<String, DictionaryInstallRecord>,
+    private val mismatchedIds: () -> Set<String> = { emptySet() },
     private val metadata: (DictionaryPresentation.Row) -> String?,
     private val toggle: (PinyinDictionary, Boolean) -> Unit,
     private val detail: (PinyinDictionary) -> Unit,
@@ -116,7 +117,7 @@ internal class DictionaryManagerUi(
 
     private fun dp(value: Int) = (value * ctx.resources.displayMetrics.density).toInt()
     private fun refresh() {
-        val mapped = DictionaryPresentation.rows(entries, extBEnabled(), installRecords())
+        val mapped = DictionaryPresentation.rows(entries, extBEnabled(), installRecords(), mismatchedIds())
         val flattened = mutableListOf<DictionaryPresentation.Row?>()
         val groups = mutableListOf<DictionaryPresentation.Section>()
         DictionaryPresentation.Section.entries.forEach { section ->
@@ -164,16 +165,37 @@ internal class DictionaryManagerUi(
         }
         val row = rows[position]
         if (row == null) {
-            layout.addView(TextView(ctx).apply {
-                text = ctx.getString(when (sections[position]) {
-                    DictionaryPresentation.Section.Core -> R.string.dictionary_section_core
-                    DictionaryPresentation.Section.Builtin -> R.string.dictionary_section_builtin
-                    DictionaryPresentation.Section.Catalog -> R.string.dictionary_section_catalog
-                    DictionaryPresentation.Section.Imported -> R.string.dictionary_section_imported
-                })
-                setTextAppearance(android.R.style.TextAppearance_Material_Body2)
-                ViewCompat.setAccessibilityHeading(this, true)
+            val section = sections[position]
+            val headerTitle = ctx.getString(when (section) {
+                DictionaryPresentation.Section.Core -> R.string.dictionary_section_core
+                DictionaryPresentation.Section.Builtin -> R.string.dictionary_section_builtin
+                DictionaryPresentation.Section.CatalogGeneral -> R.string.dictionary_section_catalog_general
+                DictionaryPresentation.Section.CatalogProperNoun -> R.string.dictionary_section_catalog_proper_noun
+                DictionaryPresentation.Section.Imported -> R.string.dictionary_section_imported
             })
+            if (section == DictionaryPresentation.Section.CatalogGeneral) {
+                val container = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+                container.addView(TextView(ctx).apply {
+                    text = headerTitle
+                    setTextAppearance(android.R.style.TextAppearance_Material_Body2)
+                    ViewCompat.setAccessibilityHeading(this, true)
+                })
+                container.addView(TextView(ctx).apply {
+                    text = ctx.getString(
+                        R.string.dictionary_general_recommendation,
+                        DictionaryPresentation.generalDictionaryNames()
+                    )
+                    setTextAppearance(android.R.style.TextAppearance_Material_Caption)
+                    setPadding(0, dp(4), 0, 0)
+                })
+                layout.addView(container, LinearLayout.LayoutParams(-1, -2))
+            } else {
+                layout.addView(TextView(ctx).apply {
+                    text = headerTitle
+                    setTextAppearance(android.R.style.TextAppearance_Material_Body2)
+                    ViewCompat.setAccessibilityHeading(this, true)
+                })
+            }
             return
         }
         layout.minimumHeight = dp(72)

@@ -113,7 +113,12 @@ object PinyinDictManager {
     @Volatile
     private var catalogRecords: Map<String, DictionaryInstallRecord> = emptyMap()
 
+    @Volatile
+    private var mismatchedCatalogIds: Set<String> = emptySet()
+
     internal fun catalogRecords(): Map<String, DictionaryInstallRecord> = catalogRecords
+
+    internal fun mismatchedCatalogIds(): Set<String> = mismatchedCatalogIds
 
     /**
      * Re-read the install identity store without touching dictionary bytes. Cheap;
@@ -125,6 +130,7 @@ object PinyinDictManager {
     /** Record the current catalog identity for a verified catalog artifact on disk. */
     internal fun recordCatalogInstall(entry: PinyinDictionaryCatalogEntry) {
         catalogInstallState.record(entry)
+        mismatchedCatalogIds = mismatchedCatalogIds - entry.id
         refreshCatalogRecords()
     }
 
@@ -135,11 +141,13 @@ object PinyinDictManager {
     internal fun recoverCatalogIdentity(): Map<String, DictionaryInstallRecord> {
         catalogInstallState.recover(PinyinDictionaryCatalog.entries)
         catalogInstallState.migrate(PinyinDictionaryCatalog.entries)
+        mismatchedCatalogIds = catalogInstallState.mismatchedUnrecorded(PinyinDictionaryCatalog.entries)
         return refreshCatalogRecords()
     }
 
     internal fun forgetCatalogRecord(id: String) {
         catalogInstallState.forget(id)
+        mismatchedCatalogIds = mismatchedCatalogIds - id
         refreshCatalogRecords()
     }
 

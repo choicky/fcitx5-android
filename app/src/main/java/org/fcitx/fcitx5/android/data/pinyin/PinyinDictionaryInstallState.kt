@@ -117,6 +117,25 @@ internal class PinyinDictionaryInstallState(private val root: File) {
     }
 
     /**
+     * Find live catalog-named files (enabled or disabled) that have no install record
+     * and whose bytes differ from the current catalog artifact (for example, a manually
+     * imported research `rime-ice.dict`). Hashes lazily off the main thread.
+     */
+    fun mismatchedUnrecorded(catalog: List<PinyinDictionaryCatalogEntry>): Set<String> {
+        val current = load()
+        val mismatched = mutableSetOf<String>()
+        for (entry in catalog) {
+            if (current.containsKey(entry.id)) continue
+            val file = activeFile(root, entry) ?: continue
+            if (!file.isFile) continue
+            if (file.length() != entry.size || sha256(file) != entry.sha256) {
+                mismatched += entry.id
+            }
+        }
+        return mismatched
+    }
+
+    /**
      * Interrupted-update recovery. `swapIn` leaves a `.<name>.old` backup only when a
      * replacement was interrupted; recover it:
      *  - active dictionary missing + backup present -> rename the backup back;

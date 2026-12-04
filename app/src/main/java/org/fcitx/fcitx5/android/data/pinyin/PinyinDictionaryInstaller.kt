@@ -151,25 +151,31 @@ internal class PinyinDictionaryInstaller(private val root: File) {
     private fun swapIn(entry: PinyinDictionaryCatalogEntry, staged: File): File {
         val old = root.resolve(".${entry.fileName}.old")
         old.delete()
-        // Phase 5D: an update or re-install onto a disabled dictionary must keep the
-        // disabled state; the live file (plain or .disable) is the swap subject.
-        val destination = PinyinDictionaryInstallState.activeFile(root, entry)
-            ?: root.resolve(entry.fileName)
-        val wasDisabled = destination.name != entry.fileName
-        if (destination.exists() && !destination.renameTo(old)) {
-            throw IOException("cannot preserve ${destination.name}")
+        val live = PinyinDictionaryInstallState.activeFile(root, entry)
+        if (live == null) {
+            // Fresh catalog download installs disabled (`<id>.dict.disable`).
+            val disabledTarget = root.resolve("${entry.fileName}.disable")
+            if (!staged.renameTo(disabledTarget)) {
+                throw IOException("cannot install ${disabledTarget.name}")
+            }
+            return disabledTarget
+        }
+        // Update onto an existing catalog dictionary preserves its enabled/disabled state.
+        val wasDisabled = live.name != entry.fileName
+        if (!live.renameTo(old)) {
+            throw IOException("cannot preserve ${live.name}")
         }
         val installed = root.resolve(entry.fileName)
         if (!staged.renameTo(installed)) {
-            old.renameTo(destination)
+            old.renameTo(live)
             throw IOException("cannot install ${installed.name}")
         }
         // Re-apply the disable suffix; if that rename fails the verified bytes simply
         // stay enabled, which is recoverable and loses no data.
-        val finalFile = if (wasDisabled && !installed.renameTo(destination)) {
+        val finalFile = if (wasDisabled && !installed.renameTo(live)) {
             installed
         } else {
-            destination
+            live
         }
         old.delete()
         return finalFile

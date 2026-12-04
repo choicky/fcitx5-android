@@ -4,16 +4,35 @@
  */
 package org.fcitx.fcitx5.android.data.pinyin
 
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import org.fcitx.fcitx5.android.utils.appContext
+import timber.log.Timber
+import java.io.File
+import java.security.MessageDigest
+import java.util.Locale
+
+internal enum class DictionaryCategory(val key: String) {
+    General("general"),
+    ProperNoun("proper_noun");
+
+    companion object {
+        fun fromKey(key: String): DictionaryCategory? =
+            entries.firstOrNull { it.key == key }
+    }
+}
+
 /**
- * Provenance and integrity metadata for a Phase 5B dictionary release artifact.
- *
- * Artifact hash and size fields mirror the published release's index.json. That
- * release index and SHA256SUMS are the authoritative metadata for downloads.
+ * Provenance and integrity metadata for a shared dictionary release artifact,
+ * loaded from the embedded verified `index.json` (schema v3).
  */
 internal data class PinyinDictionaryCatalogEntry(
     val id: String,
     val displayName: String,
+    val displayNameZh: String = displayName,
     val canonicalName: String = displayName,
+    val category: DictionaryCategory = DictionaryCategory.General,
     val version: String,
     val url: String,
     val size: Long,
@@ -23,37 +42,109 @@ internal data class PinyinDictionaryCatalogEntry(
     val sourceRepository: String,
     val sourceRevision: String,
     val sourceInputSha256: String? = null,
+    val noticeSha256: String? = null,
     val limitations: String,
     val attribution: String,
     val modificationStatement: String,
     /** Number of rows in the compiled dictionary dump, when supplied by the release index. */
     val entryCount: Long? = null,
-    val researchOnly: Boolean = false,
-    val publicReleaseApproved: Boolean = true,
-    /** A private artifact is selected through the existing local-import flow, not HTTP. */
-    val privateImportOnly: Boolean = false
 ) {
-    val fileName = "$id.dict"
+    val fileName: String get() = "$id.dict"
+
+    fun localizedDisplayName(locale: Locale = Locale.getDefault()): String =
+        if (locale.language.equals("zh", ignoreCase = true)) displayNameZh else displayName
 }
 
-internal object PinyinDictionaryCatalog {
-    const val RELEASE_TAG = "dictionary-v1.1.1"
+internal data class LoadedDictionaryCatalog(
+    val minAndroidVersion: String,
+    val entries: List<PinyinDictionaryCatalogEntry>,
+)
 
-    /**
-     * Phase 5D minimal base-revision compatibility: the oldest app base these
-     * artifacts were built and audited against. Downloads and updates are gated on
-     * the running build being at least this base; raising it requires re-auditing
-     * every artifact in this catalog.
-     */
-    const val MIN_BASE_VERSION = "0.1.3"
+@Serializable
+private data class DictionaryIndexV3Dto(
+    val schema: String? = null,
+    @SerialName("min_client_versions")
+    val minClientVersions: Map<String, String>? = null,
+    val dictionaries: List<DictionaryIndexEntryDto>? = null,
+)
+
+@Serializable
+private data class DictionaryIndexEntryDto(
+    val id: String? = null,
+    @SerialName("display_name")
+    val displayName: String? = null,
+    @SerialName("canonical_name")
+    val canonicalName: String? = null,
+    @SerialName("display_name_zh")
+    val displayNameZh: String? = null,
+    val category: String? = null,
+    val artifact: String? = null,
+    val version: String? = null,
+    @SerialName("source_repository")
+    val sourceRepository: String? = null,
+    @SerialName("source_revision")
+    val sourceRevision: String? = null,
+    @SerialName("source_input_sha256")
+    val sourceInputSha256: String? = null,
+    val sha256: String? = null,
+    val size: Long? = null,
+    @SerialName("entry_count")
+    val entryCount: Long? = null,
+    val license: String? = null,
+    @SerialName("license_url")
+    val licenseUrl: String? = null,
+    @SerialName("license_file")
+    val licenseFile: String? = null,
+    @SerialName("license_sha256")
+    val licenseSha256: String? = null,
+    @SerialName("notice_file")
+    val noticeFile: String? = null,
+    @SerialName("notice_sha256")
+    val noticeSha256: String? = null,
+    val limitations: String? = null,
+    val attribution: String? = null,
+    @SerialName("modification_statement")
+    val modificationStatement: String? = null,
+    @SerialName("technical_approved")
+    val technicalApproved: Boolean? = null,
+    @SerialName("distribution_approved")
+    val distributionApproved: Boolean? = null,
+)
+
+internal object PinyinDictionaryCatalog {
+    /** Single Kotlin home for the shared dictionary release location and expected index SHA-256. */
+    const val RELEASE_REPOSITORY = "choicky/fusion-dictionaries"
+    const val RELEASE_TAG = "dictionary-v1.2.0"
+    const val INDEX_ASSET_PATH = "dictionaries/index.json"
+    const val INDEX_SHA256 =
+        "83c5b65c1bbfa0d2d5050f8ecb27a091718ac1be3994aa81f1acbbf843ae62af"
+    const val EXPECTED_SCHEMA = "fcitx5-moqi-dictionary-index-v3"
+
+    private const val RELEASE_BASE =
+        "https://github.com/$RELEASE_REPOSITORY/releases/download/$RELEASE_TAG"
+
+    private val SHA256_REGEX = Regex("^[0-9a-f]{64}$")
+    private val json = Json { ignoreUnknownKeys = true }
+
+    private val loaded: LoadedDictionaryCatalog by lazy { loadBundled() }
+
+    val minBaseVersion: String
+        get() = loaded.minAndroidVersion
+
+    val entries: List<PinyinDictionaryCatalogEntry>
+        get() = loaded.entries
 
     /** Dot-separated numeric comparison of the leading version components. */
-    fun baseCompatible(versionName: String): Boolean {
+    fun baseCompatible(
+        versionName: String,
+        minimumVersion: String = minBaseVersion,
+    ): Boolean {
+        if (minimumVersion.isBlank()) return false
         fun numbers(v: String) = v.split('.', '-').mapNotNull {
             it.toIntOrNull()
         }
         val current = numbers(versionName)
-        val minimum = numbers(MIN_BASE_VERSION)
+        val minimum = numbers(minimumVersion)
         for (i in 0 until maxOf(current.size, minimum.size)) {
             val a = current.getOrElse(i) { 0 }
             val b = minimum.getOrElse(i) { 0 }
@@ -62,108 +153,161 @@ internal object PinyinDictionaryCatalog {
         return true
     }
 
-    private const val RELEASE_BASE =
-        "https://github.com/choicky/fcitx5-fusion/releases/download/$RELEASE_TAG"
+    fun find(id: String): PinyinDictionaryCatalogEntry? =
+        entries.firstOrNull { it.id == id }
 
-    val entries = listOf(
-        PinyinDictionaryCatalogEntry(
-            id = "rime-ice",
-            displayName = "雾凇",
-            canonicalName = "Rime-Ice",
-            version = "research-3aea6d36",
-            url = "",
-            size = 33_670_856,
-            sha256 = "d1ee425424834ffa1508583fff4b98c9b4193c03128451dcf6e050f4bd00b2fb",
-            license = "GPL-3.0-only (Rime-Ice project; external data permissions pending)",
-            licenseUrl = "https://raw.githubusercontent.com/iDvel/rime-ice/3aea6d3694fb3d94ec663641f021f788822897ad/LICENSE",
-            sourceRepository = "https://github.com/iDvel/rime-ice",
-            sourceRevision = "3aea6d3694fb3d94ec663641f021f788822897ad",
-            sourceInputSha256 = "491cba198fac1373dc694571629026a8211a5edb3bc0f6056f75a0c011b1c02f",
-            limitations = "Private/research testing only. Huayu and indiejoseph Gist public-distribution provenance/permission is pending; do not redistribute this artifact.",
-            attribution = "Rime-Ice contributors; includes 8105/base/ext/tencent/others source tables. Preserve Ice and upstream data-source attribution.",
-            modificationStatement = "Materialized through pinned Librime and converted/normalized for Fcitx5/LibIME compatibility; exact official negative values are retained.",
-            entryCount = 1_885_206,
-            researchOnly = true,
-            publicReleaseApproved = false,
-            privateImportOnly = true
-        ),
-        PinyinDictionaryCatalogEntry(
-            id = "rime-frost",
-            displayName = "白霜",
-            canonicalName = "Rime-Frost",
-            version = RELEASE_TAG,
-            url = "$RELEASE_BASE/rime-frost.dict",
-            size = 37_322_174,
-            sha256 = "b4880861161d585b21413fe554aa8f416beb39d68cf4ce3fba728df5fea584ff",
-            license = "GPL-3.0-only",
-            licenseUrl = "https://raw.githubusercontent.com/gaboolic/rime-frost/211de1ca927b6c876e384c6de42e1cc8af868c68/LICENSE",
-            sourceRepository = "https://github.com/gaboolic/rime-frost",
-            sourceRevision = "211de1ca927b6c876e384c6de42e1cc8af868c68",
-            sourceInputSha256 = "d14de272e0c39b8c446618bcc0be8bb07e5a7bdfc8d42cfa8c34b5e4f863ae2c",
-            limitations = "Rime source converted to LibIME pinyindict format.",
-            attribution = "Rime-Frost contributors; source revision is pinned above.",
-            modificationStatement = "Converted and normalized for Fcitx5/LibIME compatibility.",
-            // dictionary-v1.0.0 predates the index entry_count field; this is
-            // its authoritative Phase 5B audit roundtrip_rows value.
-            entryCount = 2_010_605
-        ),
-        PinyinDictionaryCatalogEntry(
-            id = "rime-wanxiang",
-            displayName = "万象",
-            canonicalName = "Rime-Wanxiang (jichu)",
-            version = RELEASE_TAG,
-            url = "$RELEASE_BASE/rime-wanxiang.dict",
-            size = 24_683_718,
-            sha256 = "492a452604f1d63ec1edf5682846291db72f3caadc3b6cc8e51af52fab3772da",
-            license = "CC-BY-4.0",
-            licenseUrl = "https://raw.githubusercontent.com/amzxyz/rime-wanxiang/94f1e8d7b6d1267a9c8752a2e62145705dd1fb92/LICENSE",
-            sourceRepository = "https://github.com/amzxyz/rime-wanxiang",
-            sourceRevision = "94f1e8d7b6d1267a9c8752a2e62145705dd1fb92",
-            sourceInputSha256 = "4a6b1d17b812048f217cce0118a44c9ab7b9369768f0ce4ed5a9b6ae40100074",
-            limitations = "Only the pinned jichu table is included.",
-            attribution = "Rime-Wanxiang contributors; jichu table only.",
-            modificationStatement = "Converted and normalized for Fcitx5/LibIME compatibility.",
-            // dictionary-v1.0.0 predates the index entry_count field; this is
-            // its authoritative Phase 5B audit roundtrip_rows value.
-            entryCount = 1_425_249
-        ),
-        PinyinDictionaryCatalogEntry(
-            id = "zhwiki",
-            displayName = "中文维基",
-            canonicalName = "fcitx5-pinyin-zhwiki",
-            version = RELEASE_TAG,
-            url = "$RELEASE_BASE/zhwiki.dict",
-            size = 34_496_975,
-            sha256 = "9b24a65edc15e6e440cf0bf85308f69dc11359c82abcbea1904da71693eca4a5",
-            license = "GFDL-1.3-or-later AND CC-BY-SA-4.0 (Wikimedia data; exceptions apply)",
-            licenseUrl = "https://dumps.wikimedia.org/legal.html",
-            sourceRepository = "https://github.com/felixonmars/fcitx5-pinyin-zhwiki",
-            sourceRevision = "b0e079a6dadd30e67fd355e8f6e73b294367aac6",
-            sourceInputSha256 = "9bb6fd03f0350cc13340ec34ff59f695bdf7eb0f14db6acf13c1ebc91f89823b",
-            limitations = "Wikimedia-derived data; applicable Terms of Use, exceptions, attribution and ShareAlike/source obligations apply.",
-            attribution = "fcitx5-pinyin-zhwiki and Wikimedia dumps; preserve Wikimedia attribution and license notices.",
-            modificationStatement = "Derived from upstream/Wikimedia data and converted/normalized for Fcitx5/LibIME compatibility.",
-            entryCount = 1_673_006
-        ),
-        PinyinDictionaryCatalogEntry(
-            id = "custom-pinyin",
-            displayName = "自定义拼音词库",
-            canonicalName = "CustomPinyinDictionary",
-            version = RELEASE_TAG,
-            url = "$RELEASE_BASE/custom-pinyin.dict",
-            size = 28_438_655,
-            sha256 = "3b0a69679b71a3d3b88e9210906bea340c7633809fa872d2cfb9b53b00fe5555",
-            license = "CC-BY-SA-4.0",
-            licenseUrl = "https://raw.githubusercontent.com/wuhgit/CustomPinyinDictionary/cf17f96af885cb818c2fad87184f383a52482351/LICENSE",
-            sourceRepository = "https://github.com/wuhgit/CustomPinyinDictionary",
-            sourceRevision = "0673212e83c9db1fef24fdf950b22c994bf27e9c",
-            sourceInputSha256 = "63677b0e1bcd9276e8eeef41553ab532bf6061278558d9efa3629b0ebe8836e5",
-            limitations = "Normalized against the pinned official LibIME Base; upstream README attribution for included third-party sources remains applicable.",
-            attribution = "wuhgit/CustomPinyinDictionary; preserve the upstream README's listed source attributions.",
-            modificationStatement = "Converted and normalized for Fcitx5/LibIME compatibility.",
-            entryCount = 1_498_781
+    fun loadBundled(logger: (String) -> Unit = { Timber.w(it) }): LoadedDictionaryCatalog {
+        val bytes = readBundledIndexBytes(logger) ?: return LoadedDictionaryCatalog("", emptyList())
+        return parseIndex(bytes, expectedSha256 = INDEX_SHA256, logger = logger)
+    }
+
+    internal fun parseIndex(
+        bytes: ByteArray,
+        expectedSha256: String? = null,
+        logger: (String) -> Unit = { Timber.w(it) },
+    ): LoadedDictionaryCatalog {
+        if (expectedSha256 != null) {
+            val actualSha = sha256Hex(bytes)
+            if (actualSha != expectedSha256) {
+                logger("Dictionary index SHA-256 mismatch: expected $expectedSha256, got $actualSha")
+                return LoadedDictionaryCatalog("", emptyList())
+            }
+        }
+        val dto = try {
+            json.decodeFromString<DictionaryIndexV3Dto>(bytes.toString(Charsets.UTF_8))
+        } catch (e: Exception) {
+            logger("Failed to parse dictionary index JSON: ${e.message}")
+            return LoadedDictionaryCatalog("", emptyList())
+        }
+        if (dto.schema != EXPECTED_SCHEMA) {
+            logger("Unsupported dictionary index schema: ${dto.schema}")
+            return LoadedDictionaryCatalog("", emptyList())
+        }
+        val minAndroid = dto.minClientVersions?.get("android")?.trim().orEmpty()
+        if (minAndroid.isEmpty()) {
+            logger("Dictionary index missing min_client_versions.android")
+            return LoadedDictionaryCatalog("", emptyList())
+        }
+        val rawEntries = dto.dictionaries
+        if (rawEntries == null) {
+            logger("Dictionary index missing dictionaries array")
+            return LoadedDictionaryCatalog("", emptyList())
+        }
+        val seenIds = mutableSetOf<String>()
+        val result = mutableListOf<PinyinDictionaryCatalogEntry>()
+        for (raw in rawEntries) {
+            val id = raw.id?.trim().orEmpty()
+            val displayName = raw.displayName?.trim().orEmpty()
+            val displayNameZh = raw.displayNameZh?.trim().orEmpty()
+            val canonicalName = raw.canonicalName?.trim().orEmpty()
+            val categoryKey = raw.category?.trim().orEmpty()
+            val artifact = raw.artifact?.trim().orEmpty()
+            val version = raw.version?.trim().orEmpty()
+            val sourceRepository = raw.sourceRepository?.trim().orEmpty()
+            val sourceRevision = raw.sourceRevision?.trim().orEmpty()
+            val sourceInputSha256 = raw.sourceInputSha256?.trim().orEmpty()
+            val sha256 = raw.sha256?.trim().orEmpty()
+            val size = raw.size
+            val license = raw.license?.trim().orEmpty()
+            val licenseUrl = raw.licenseUrl?.trim().orEmpty()
+            val licenseSha256 = raw.licenseSha256?.trim().orEmpty()
+            val noticeSha256 = raw.noticeSha256?.trim().orEmpty()
+            val limitations = raw.limitations?.trim().orEmpty()
+            val attribution = raw.attribution?.trim().orEmpty()
+            val modificationStatement = raw.modificationStatement?.trim().orEmpty()
+
+            if (id.isEmpty() || displayName.isEmpty() || displayNameZh.isEmpty() ||
+                canonicalName.isEmpty() || categoryKey.isEmpty() || artifact.isEmpty() ||
+                version.isEmpty() || sourceRepository.isEmpty() || sourceRevision.isEmpty() ||
+                sourceInputSha256.isEmpty() || sha256.isEmpty() || license.isEmpty() ||
+                licenseUrl.isEmpty() || licenseSha256.isEmpty() || noticeSha256.isEmpty() ||
+                limitations.isEmpty() || attribution.isEmpty() || modificationStatement.isEmpty()
+            ) {
+                logger("Dictionary index entry '$id' missing required field")
+                return LoadedDictionaryCatalog("", emptyList())
+            }
+            if (!seenIds.add(id)) {
+                logger("Dictionary index contains duplicate id '$id'")
+                return LoadedDictionaryCatalog("", emptyList())
+            }
+            if (artifact != "$id.dict") {
+                logger("Dictionary index entry '$id' has invalid artifact '$artifact'")
+                return LoadedDictionaryCatalog("", emptyList())
+            }
+            if (size == null || size <= 0L) {
+                logger("Dictionary index entry '$id' has non-positive size: $size")
+                return LoadedDictionaryCatalog("", emptyList())
+            }
+            if (raw.entryCount != null && raw.entryCount <= 0L) {
+                logger("Dictionary index entry '$id' has non-positive entry_count: ${raw.entryCount}")
+                return LoadedDictionaryCatalog("", emptyList())
+            }
+            if (!SHA256_REGEX.matches(sha256) ||
+                !SHA256_REGEX.matches(sourceInputSha256) ||
+                !SHA256_REGEX.matches(licenseSha256) ||
+                !SHA256_REGEX.matches(noticeSha256)
+            ) {
+                logger("Dictionary index entry '$id' has invalid 64-hex SHA-256")
+                return LoadedDictionaryCatalog("", emptyList())
+            }
+            val category = DictionaryCategory.fromKey(categoryKey)
+            if (category == null) {
+                logger("Skipping dictionary '$id': unknown category '$categoryKey'")
+                continue
+            }
+            if (raw.technicalApproved != true || raw.distributionApproved != true) {
+                logger(
+                    "Skipping dictionary '$id': approval flags technical=${raw.technicalApproved}, distribution=${raw.distributionApproved}"
+                )
+                continue
+            }
+            result += PinyinDictionaryCatalogEntry(
+                id = id,
+                displayName = displayName,
+                displayNameZh = displayNameZh,
+                canonicalName = canonicalName,
+                category = category,
+                version = version,
+                url = "$RELEASE_BASE/$artifact",
+                size = size,
+                sha256 = sha256,
+                license = license,
+                licenseUrl = licenseUrl,
+                sourceRepository = sourceRepository,
+                sourceRevision = sourceRevision,
+                sourceInputSha256 = sourceInputSha256,
+                noticeSha256 = noticeSha256,
+                limitations = limitations,
+                attribution = attribution,
+                modificationStatement = modificationStatement,
+                entryCount = raw.entryCount,
+            )
+        }
+        return LoadedDictionaryCatalog(minAndroid, result)
+    }
+
+    internal fun sha256Hex(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+
+    private fun readBundledIndexBytes(logger: (String) -> Unit): ByteArray? {
+        runCatching {
+            appContext.assets.open(INDEX_ASSET_PATH).use { it.readBytes() }
+        }.getOrNull()?.let { return it }
+
+        // JVM unit-test fallback: read the exact same version-controlled asset file.
+        val candidates = listOf(
+            File("src/main/assets/$INDEX_ASSET_PATH"),
+            File("app/src/main/assets/$INDEX_ASSET_PATH"),
         )
-    )
-
-    fun find(id: String) = entries.firstOrNull { it.id == id }
+        for (file in candidates) {
+            if (file.isFile) {
+                return runCatching { file.readBytes() }.getOrElse {
+                    logger("Failed to read dictionary index file ${file.path}: ${it.message}")
+                    null
+                }
+            }
+        }
+        logger("Embedded dictionary index asset '$INDEX_ASSET_PATH' not found")
+        return null
+    }
 }

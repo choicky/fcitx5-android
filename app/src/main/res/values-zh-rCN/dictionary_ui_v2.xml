@@ -2,7 +2,13 @@
 <resources>
     <string name="dictionary_section_core">基础词库</string>
     <string name="dictionary_section_builtin">内置词库</string>
-    <string name="dictionary_section_catalog">第三方词库</string>
+    <string name="dictionary_section_catalog_general">通用词库</string>
+    <string name="dictionary_section_catalog_proper_noun">专有名词词库</string>
+    <!-- Authoritative wording source: choicky/fusion-controller docs/dictionary-v1.2.0-measurement.md
+         ("Authoritative user recommendation wording"). Cross-repository copy cannot be automatically
+         verified against the controller; compare by hand on each dictionary release follow. -->
+    <string name="dictionary_general_recommendation">通用词库（%1$s）建议只启用其中一个。同时启用多个通用词库会多占内存、拖慢加载，而候选几乎没有改善。中文维基收录人名、地名、作品名等专有名词，可与一个通用词库同时启用，作为补充。</string>
+    <string name="dictionary_downloaded_disabled_hint">已下载，打开开关后生效</string>
     <string name="dictionary_section_imported">导入的词库</string>
     <string name="dictionary_required">必需</string>
     <string name="dictionary_use">启用此词库</string>

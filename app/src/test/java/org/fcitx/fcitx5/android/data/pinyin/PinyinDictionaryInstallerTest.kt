@@ -21,14 +21,16 @@ class PinyinDictionaryInstallerTest {
     val temporaryFolder = TemporaryFolder()
 
     @Test
-    fun installsOnlyAfterSizeAndHashVerification() {
+    fun freshInstallPlacesVerifiedDictionaryDisabled() {
         val content = "dictionary".toByteArray()
         val entry = entry(content)
         val installer = PinyinDictionaryInstaller(temporaryFolder.root)
 
         val installed = installer.install(entry, ByteArrayInputStream(content))
 
+        assertEquals(temporaryFolder.root.resolve("${entry.fileName}.disable").path, installed.path)
         assertEquals(content.toList(), installed.readBytes().toList())
+        assertFalse(installer.target(entry).exists())
         assertTrue(installer.isInstalled(entry))
         assertFalse(temporaryFolder.root.resolve(".${entry.fileName}.download").exists())
     }
@@ -38,14 +40,14 @@ class PinyinDictionaryInstallerTest {
         val content = "dictionary".toByteArray()
         val entry = entry(content)
         val installer = PinyinDictionaryInstaller(temporaryFolder.root)
-        installer.install(entry, ByteArrayInputStream(content))
+        val installed = installer.install(entry, ByteArrayInputStream(content))
 
         val failure = assertThrows(DictionaryInstallFailure.Mismatch::class.java) {
             installer.install(entry, ByteArrayInputStream("different".toByteArray()))
         }
 
         assertEquals(entry.sha256, failure.expected)
-        assertEquals(content.toList(), installer.target(entry).readBytes().toList())
+        assertEquals(content.toList(), installed.readBytes().toList())
         assertTrue(installer.isInstalled(entry))
     }
 
@@ -54,13 +56,13 @@ class PinyinDictionaryInstallerTest {
         val content = "dictionary".toByteArray()
         val entry = entry(content)
         val installer = PinyinDictionaryInstaller(temporaryFolder.root)
-        installer.install(entry, ByteArrayInputStream(content))
+        val installed = installer.install(entry, ByteArrayInputStream(content))
 
         assertThrows(DictionaryInstallFailure.Cancelled::class.java) {
             installer.install(entry, ByteArrayInputStream("replacement".toByteArray()), { true })
         }
 
-        assertEquals(content.toList(), installer.target(entry).readBytes().toList())
+        assertEquals(content.toList(), installed.readBytes().toList())
         assertTrue(installer.isInstalled(entry))
     }
 
@@ -164,15 +166,14 @@ class PinyinDictionaryInstallerTest {
         val v1 = "dictionary".toByteArray()
         val old = entry(v1)
         val installer = PinyinDictionaryInstaller(temporaryFolder.root)
-        installer.install(old, ByteArrayInputStream(v1))
-        val disabled = temporaryFolder.root.resolve("${old.fileName}.disable")
-        assertTrue(installer.target(old).renameTo(disabled))
+        val disabled = installer.install(old, ByteArrayInputStream(v1))
+        assertEquals(temporaryFolder.root.resolve("${old.fileName}.disable").path, disabled.path)
 
         val v2 = "replacement".toByteArray()
         val new = old.copy(
             size = v2.size.toLong(),
             sha256 = PinyinDictionaryInstaller.sha256(
-                temporaryFolder.newFile("update-input").also { it.writeBytes(v2) }
+                temporaryFolder.newFile("update-disabled-input").also { it.writeBytes(v2) }
             )
         )
         val installed = installer.install(new, ByteArrayInputStream(v2))
@@ -184,29 +185,60 @@ class PinyinDictionaryInstallerTest {
     }
 
     @Test
-    fun isInstalledAcceptsTheDisabledSpellingOfTheLiveFile() {
+    fun updateOntoEnabledDictionaryPreservesEnabledState() {
+        val v1 = "dictionary".toByteArray()
+        val old = entry(v1)
+        val installer = PinyinDictionaryInstaller(temporaryFolder.root)
+        val enabled = installer.target(old).also { it.writeBytes(v1) }
+
+        val v2 = "replacement".toByteArray()
+        val new = old.copy(
+            size = v2.size.toLong(),
+            sha256 = PinyinDictionaryInstaller.sha256(
+                temporaryFolder.newFile("update-enabled-input").also { it.writeBytes(v2) }
+            )
+        )
+        val installed = installer.install(new, ByteArrayInputStream(v2))
+
+        assertEquals(enabled.path, installed.path)
+        assertEquals(v2.toList(), enabled.readBytes().toList())
+        assertFalse(temporaryFolder.root.resolve("${new.fileName}.disable").exists())
+        assertTrue(installer.isInstalled(new))
+    }
+
+    @Test
+    fun manualImportedDictRemainsEnabled() {
+        val manual = temporaryFolder.root.resolve("user-manual.dict")
+        manual.writeBytes("manual".toByteArray())
+        val dict = org.fcitx.fcitx5.android.data.pinyin.dict.LibIMEDictionary(manual)
+        assertTrue(dict.isEnabled)
+        assertEquals("user-manual", dict.name)
+    }
+
+    @Test
+    fun isInstalledAcceptsBothEnabledAndDisabledSpellings() {
         val content = "dictionary".toByteArray()
         val entry = entry(content)
         val installer = PinyinDictionaryInstaller(temporaryFolder.root)
-        installer.install(entry, ByteArrayInputStream(content))
+        val disabled = installer.install(entry, ByteArrayInputStream(content))
 
-        assertTrue(
-            installer.target(entry)
-                .renameTo(temporaryFolder.root.resolve("${entry.fileName}.disable"))
-        )
-
+        assertTrue(installer.isInstalled(entry))
+        assertTrue(disabled.renameTo(installer.target(entry)))
         assertTrue(installer.isInstalled(entry))
     }
 
     private fun entry(content: ByteArray) = PinyinDictionaryCatalogEntry(
         id = "test-dictionary",
         displayName = "Test dictionary",
+        displayNameZh = "测试词库",
+        category = DictionaryCategory.General,
         version = "test",
         url = "https://example.test/test.dict",
         size = content.size.toLong(),
         sha256 = PinyinDictionaryInstaller.sha256(
             temporaryFolder.newFile("hash-input").also { it.writeBytes(content) }
         ),
+        noticeSha256 = "0".repeat(64),
         license = "test",
         licenseUrl = "https://example.test/license",
         sourceRepository = "https://example.test/source",

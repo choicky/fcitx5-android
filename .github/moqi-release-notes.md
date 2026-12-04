@@ -36,16 +36,13 @@
 
 基于 [fcitx5-android](https://github.com/fcitx5-android/fcitx5-android)（LGPL-2.1）构建，对应源代码见上方两个 fork 的相应提交/标签。墨奇码表来自 `gaboolic/moqima-tables`（MIT），许可证文本见 [moqima-tables.LICENSE](https://github.com/choicky/fcitx5-chinese-addons/blob/feature/moqi-filter/third_party/moqima-tables.LICENSE)。英文词库 `english_lexicon.tsv` 与系统中英短语表 `cn_en_phrases.tsv` 是 GPL-3.0-only 的可分离数据文件，源自 Rime Ice/Frost；许可文本见 fcitx5-chinese-addons 的 [data-licenses/english/NOTICE](https://github.com/choicky/fcitx5-chinese-addons/blob/051c59475a6d74837ac454b5d6be8410da822146/data-licenses/english/NOTICE)。
 
-## 本次更新（v0.1.3-fusion.15 → v0.1.3-fusion.16）
+## 本次更新（v0.1.3-fusion.16 → v0.1.3-fusion.17）
 
-- Android 现在构建共享引擎钉点集：fcitx5 `a7f2528`、LibIME `171edcf`、addons
-  `051c5947`。该集合的唯一登记处是 fusion-controller ROADMAP 的
-  「Shared engine pin set」一节（含两条产品线的跟进状态），本说明不重复其内容。
-- fcitx5 从 5.1.22 升到 5.1.23：版本号更新；中文翻译有三处措辞更新；输入法切换
-  热键现在按物理键跨键盘布局匹配（`imselector`）。其余上游提交属于 Android 未构建的
-  DBus、经典界面、键盘引擎与 SNI 通知路径，不进入 APK。
-- LibIME 仅版本号提升（1.1.16-3 → 1.1.17），无源码行为变化。
-- addons 修复 Shuangpin 强音节查找：调试构建不再触发
-  `pinyinView.size() <= 2` 断言；发布版放置行为逐字节不变（对照见 PR）。
-- versionCode 202 → 212（arm64-v8a），可在 v0.1.3-fusion.15 上直接覆盖升级。
+- 第三方拼音词库目录升级至 [`choicky/fusion-dictionaries`](https://github.com/choicky/fusion-dictionaries) 的 `dictionary-v1.2.0`（内嵌 `index.json` v3），完整钉点与元数据登记见 [fusion-controller ROADMAP「Shared engine pin set」](https://github.com/choicky/fusion-controller/blob/main/docs/ROADMAP.md#shared-engine-pin-set)。
+- 雾凇（Rime-Ice）转为正常目录下载，不再需要手动导入研究包。
+- 新下载的目录词库默认以禁用状态安装（更新已有词库保持原开关状态；手动导入 `.dict` 仍默认启用），规则与测量依据见 [fusion-controller 词库测量与跨端规则](https://github.com/choicky/fusion-controller/blob/main/docs/dictionary-v1.2.0-measurement.md)。
+- 词库管理页将目录词库分为「通用词库」与「专有名词词库」两组，并在「通用词库」标题下显示推荐说明（建议仅启用一个通用词库，中文维基可作为专有名词补充同时启用）。
+- 此前导入的研究版 `rime-ice.dict` 会显示「可更新」，更新后保持原启用/禁用状态。
+- 注意：如果此前曾以其他文件名手动导入过雾凇词库，请在下载官方雾凇词库后删除旧副本，避免重复加载。
+- versionCode 212 → 222（arm64-v8a），可在 v0.1.3-fusion.16 上直接覆盖升级。
 - 本版本未做真机验收；真机行为由所有者安装后确认。未完成验收不代表已通过。

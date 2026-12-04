@@ -2,7 +2,13 @@
 <resources>
     <string name="dictionary_section_core">Core dictionaries</string>
     <string name="dictionary_section_builtin">Built-in dictionaries</string>
-    <string name="dictionary_section_catalog">Third-party dictionaries</string>
+    <string name="dictionary_section_catalog_general">General dictionaries</string>
+    <string name="dictionary_section_catalog_proper_noun">Proper-noun dictionaries</string>
+    <!-- Authoritative wording source: choicky/fusion-controller docs/dictionary-v1.2.0-measurement.md
+         ("Authoritative user recommendation wording"). Cross-repository copy cannot be automatically
+         verified against the controller; compare by hand on each dictionary release follow. -->
+    <string name="dictionary_general_recommendation">Enable only one general dictionary (%1$s). Enabling several general dictionaries adds memory use and load time while barely changing candidates. zhwiki contains proper nouns such as people, places and works, and can be enabled alongside one general dictionary as a supplement.</string>
+    <string name="dictionary_downloaded_disabled_hint">Downloaded — turn on the switch to use</string>
     <string name="dictionary_section_imported">Imported dictionaries</string>
     <string name="dictionary_required">Required</string>
     <string name="dictionary_use">Enable this dictionary</string>
