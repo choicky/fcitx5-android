@@ -1,4 +1,14 @@
-# Engineering and review guidance
+# AGENTS.md — fcitx5-android
+
+Repository-local execution rules for the `fcitx5-android` product repository. This
+file applies to the repository and all subdirectories unless a future narrower
+`AGENTS.md` overrides it.
+
+`fusion-controller` is the canonical authority for cross-project requirements,
+accepted decisions, roadmap, architecture, branch policy and the engineering rules
+in its `AGENTS.md` (including its Documentation Reconciliation rule). This file
+holds repository-local rules only; where a rule says "see controller", read that
+authority rather than inferring it here.
 
 ## Workspace artifact lifecycle
 
@@ -32,37 +42,22 @@ Change Contract
 
 ## Actual diff review
 
-An implementation report describes intent, but it is not a substitute for
-reviewing the actual code. Before approving an important batch for commit,
-push, or merge, inspect as appropriate:
-
-- the actual base and HEAD;
-- the actual changed-file list;
-- the complete relevant diff, including newly created files;
-- surrounding source, API, and call-chain context where needed.
-
-If the reviewer has not inspected the actual relevant code and diff, the batch
-must not be represented as code-reviewed. This is especially important for
-cross-file changes, Android lifecycle or input-window changes, Voice/ASR,
+See `fusion-controller/AGENTS.md` → 「实现与验证流程」 and 「Change Contract 与自主 CI
+边界」: review the actual base, HEAD, changed-file list and complete relevant diff
+before approving a batch; an implementation report is intent, not a substitute for
+the actual code. In this repository the actual diff matters most for cross-file
+changes, Android lifecycle or input-window changes, Voice/ASR,
 persistence/configuration, Toolbar/editor behavior, drag/drop, and changes to
 existing product behavior.
 
 ## Negative-diff review
 
-Every meaningful behavioral, UI, or configuration batch must explicitly answer:
-
-> Besides the intended/requested behavior, what else changed?
-
-Review the complete diff for unintended behavior outside the Change Contract.
-UI or configuration work must not silently change business logic, runtime
-eligibility, persistence semantics, lifecycle, trigger behavior,
-provider/backend selection, unrelated settings, or existing keyboard/input
-behavior.
-
-If an unintended or unauthorized behavioral delta is found, STOP. Do not
-continue to commit, push, or merge merely because the code compiles, tests
-pass, CI is green, or the change appears convenient. Resolve the behavioral
-decision first.
+See `fusion-controller/AGENTS.md` → 「实现与验证流程」 and 「Change Contract 与自主 CI
+边界」: every meaningful batch must explicitly answer what else changed outside the
+requested behavior, and an unauthorized behavioral delta is a STOP. UI or
+configuration work must not silently change business logic, runtime eligibility,
+persistence semantics, lifecycle, trigger behavior, provider/backend selection,
+unrelated settings, or existing keyboard/input behavior.
 
 ## Compile-risk pass
 
@@ -137,48 +132,19 @@ unless the fix would change behavior or authorization.
 
 ## CI autonomy boundary (mechanical repair, when CI is required)
 
-This boundary applies only to tasks where CI actually runs — that is, when the
+See `fusion-controller/AGENTS.md` → 「Change Contract 与自主 CI 边界」 for the
+repair boundary. This repository adds no separate policy; CI runs only when the
 Task Contract, a release gate, a repository rule, or an explicit user request
-requires CI. It does not mean that ordinary PRs should trigger CI, and CI must
-not be used to repeat build/test work that already succeeded locally. Within
-that scope, mechanical CI fixes may be handled autonomously. Behavioral fixes
-require confirmation.
+requires it (see Local validation and APK delivery above). Do not impose an
+arbitrary retry-count limit: the boundary is the nature of the change, not the
+number of CI iterations.
 
-An implementation agent may diagnose, minimally repair, commit/push, and—only
-for a CI run that is actually required—retry CI when all of the following are
-true:
-
-- the root cause is concrete from compiler, formatter, linter, or
-  test-compilation output;
-- the repair is local and mechanical;
-- runtime semantics, architecture, lifecycle, persistence/transaction
-  semantics, drag/drop semantics, Voice/ASR/provider behavior, and normal
-  Toolbar behavior are demonstrably unchanged;
-- no new dependency is introduced and scope is not expanded.
-
-Typical autonomous repairs include syntax errors, missing or wrong imports,
-unambiguous type/receiver corrections, unambiguous Android/Kotlin
-API/property naming corrections, formatting/lint failures, and mechanical
-test-source compilation corrections.
-
-For every autonomous repair:
-
-1. Read the actual failure log.
-2. Identify the concrete root cause.
-3. Make the smallest repair.
-4. Inspect the actual repair diff.
-5. Perform negative-diff and compile-risk checks as applicable.
-6. Run `git diff --check` and available local validation.
-7. Commit and push the repair, then inspect the next CI result.
-
-Do not impose an arbitrary retry-count limit. The boundary is the nature of
-the change, not the number of CI iterations.
-
-STOP and request review or confirmation if resolving CI would require or might
-require runtime, architecture, lifecycle, persistence, transaction,
-drag/drop, UI/product, Voice/ASR/provider, or normal Toolbar behavior changes;
-a new dependency; scope expansion; or any ambiguity about whether the repair
-is mechanical.
+Mechanical repairs here include syntax, missing or wrong imports, unambiguous
+type/receiver corrections, unambiguous Android/Kotlin API/property naming,
+formatting/lint failures, and test-source compilation fixes. STOP and request
+review if a repair would or might change runtime, architecture or lifecycle,
+persistence/transaction semantics, drag/drop, UI/product, Voice/ASR/provider or
+normal Toolbar behavior, or would add a new dependency.
 
 ### Test rule
 
