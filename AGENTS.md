@@ -132,7 +132,9 @@ unless the fix would change behavior or authorization.
 See `fusion-controller/AGENTS.md` → 「Change Contract 与自主 CI 边界」 for the
 repair boundary. This repository adds no separate policy; CI runs only when the
 Task Contract, a release gate, a repository rule, or an explicit user request
-requires it (see Local validation and APK delivery above).
+requires it (see Local validation and APK delivery above). Do not impose an
+arbitrary retry-count limit: the boundary is the nature of the change, not the
+number of CI iterations.
 
 ### Test rule
 
