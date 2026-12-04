@@ -54,7 +54,10 @@ existing product behavior.
 
 See `fusion-controller/AGENTS.md` → 「实现与验证流程」 and 「Change Contract 与自主 CI
 边界」: every meaningful batch must explicitly answer what else changed outside the
-requested behavior, and an unauthorized behavioral delta is a STOP.
+requested behavior, and an unauthorized behavioral delta is a STOP. UI or
+configuration work must not silently change business logic, runtime eligibility,
+persistence semantics, lifecycle, trigger behavior, provider/backend selection,
+unrelated settings, or existing keyboard/input behavior.
 
 ## Compile-risk pass
 
@@ -135,6 +138,13 @@ Task Contract, a release gate, a repository rule, or an explicit user request
 requires it (see Local validation and APK delivery above). Do not impose an
 arbitrary retry-count limit: the boundary is the nature of the change, not the
 number of CI iterations.
+
+Mechanical repairs here include syntax, missing or wrong imports, unambiguous
+type/receiver corrections, unambiguous Android/Kotlin API/property naming,
+formatting/lint failures, and test-source compilation fixes. STOP and request
+review if a repair would or might change runtime, architecture or lifecycle,
+persistence/transaction semantics, drag/drop, UI/product, Voice/ASR/provider or
+normal Toolbar behavior, or would add a new dependency.
 
 ### Test rule
 
