@@ -60,21 +60,14 @@ internal object DictionaryPresentation {
         val provenance: String,
     )
 
-    fun generalDictionaryNames(
-        entries: List<PinyinDictionaryCatalogEntry> = PinyinDictionaryCatalog.entries,
-        locale: Locale = Locale.getDefault()
-    ): String {
-        val names = entries
-            .filter { it.category == DictionaryCategory.General }
-            .map { it.localizedDisplayName(locale) }
-        if (names.isEmpty()) return ""
-        if (locale.language.equals("zh", ignoreCase = true)) {
-            return names.joinToString("、")
+    fun catalogRecommendation(section: Section, rows: List<Row?>, locale: Locale): String? {
+        val category = when (section) {
+            Section.CatalogGeneral -> DictionaryCategory.General
+            Section.CatalogProperNoun -> DictionaryCategory.ProperNoun
+            else -> return null
         }
-        return when (names.size) {
-            1 -> names[0]
-            else -> "${names.dropLast(1).joinToString(", ")} or ${names.last()}"
-        }
+        if (rows.none { it?.section == section }) return null
+        return PinyinDictionaryCatalog.categories[category]?.localizedRecommendation(locale)
     }
 
     fun rows(

@@ -25,6 +25,7 @@ import androidx.appcompat.widget.SwitchCompat
 import androidx.appcompat.app.AlertDialog
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.os.ConfigurationCompat
 import androidx.core.app.NotificationCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
@@ -315,7 +316,7 @@ class PinyinDictionaryFragment : Fragment(), OnItemChangedListener<PinyinDiction
         }
         row.catalog?.let { catalog ->
             text(getString(R.string.dictionary_section_information), heading = true)
-            field(R.string.dictionary_entries, catalog.entryCount?.let(::formatCount))
+            field(R.string.dictionary_entries, formatCount(catalog.entryCount))
             field(R.string.dictionary_size, formatBytes(catalog.size))
             field(R.string.dictionary_catalog_version, catalog.version)
             field(R.string.dictionary_source_revision, catalog.sourceRevision)
@@ -324,10 +325,10 @@ class PinyinDictionaryFragment : Fragment(), OnItemChangedListener<PinyinDiction
             action(R.string.dictionary_source_project) { openExternalLink(catalog.sourceRepository) }
             field(R.string.dictionary_license, catalog.license)
             action(R.string.dictionary_license_info) { openExternalLink(catalog.licenseUrl) }
-            text(catalog.attribution)
-            text(catalog.modificationStatement)
-            text(getString(R.string.dictionary_normalization_notice))
-            field(R.string.dictionary_limitations, catalog.limitations)
+            val disclosure = catalog.localizedDisclosure(catalogLocale())
+            text(disclosure.attribution)
+            text(disclosure.modificationStatement)
+            field(R.string.dictionary_limitations, disclosure.limitations)
             if (!row.installed) {
                 action(R.string.download_dictionary) { showCatalogEntry(catalog) }
             } else {
@@ -502,7 +503,7 @@ class PinyinDictionaryFragment : Fragment(), OnItemChangedListener<PinyinDiction
         val label = "${entry.localizedDisplayName()} / ${entry.canonicalName}"
         return when {
             staged > 0 -> "$label · ${formatBytes(staged)} / " +
-                "${formatBytes(entry.size)} · ${entry.entryCount?.let { formatCount(it) } ?: ""} " +
+                "${formatBytes(entry.size)} · ${formatCount(entry.entryCount)} " +
                 "· ${getString(R.string.resume_download)}"
             else -> "$label · ${dictionarySummary(entry, entry.size)}"
         }
@@ -543,16 +544,20 @@ class PinyinDictionaryFragment : Fragment(), OnItemChangedListener<PinyinDiction
             .show()
     }
 
-    private fun buildCatalogDetails(entry: PinyinDictionaryCatalogEntry): String =
-        "${getString(R.string.dictionary_third_party)}\n\n" +
+    private fun catalogLocale(): Locale =
+        ConfigurationCompat.getLocales(resources.configuration)[0] ?: Locale.getDefault()
+
+    private fun buildCatalogDetails(entry: PinyinDictionaryCatalogEntry): String {
+        val disclosure = entry.localizedDisclosure(catalogLocale())
+        return "${getString(R.string.dictionary_third_party)}\n\n" +
             "${getString(R.string.dictionary_source)}: ${entry.sourceRepository}\n" +
             "${getString(R.string.dictionary_catalog_version)}: ${entry.version}\n" +
             "${getString(R.string.dictionary_license)}: ${entry.license}\n" +
             "${dictionarySummary(entry, entry.size)}\n\n" +
-            "${entry.attribution}\n\n" +
-            "${entry.modificationStatement}\n" +
-            "${getString(R.string.dictionary_normalization_notice)}\n\n" +
-            "${getString(R.string.dictionary_limitations)}: ${entry.limitations}"
+            "${disclosure.attribution}\n\n" +
+            "${disclosure.modificationStatement}\n\n" +
+            "${getString(R.string.dictionary_limitations)}: ${disclosure.limitations}"
+    }
 
     private fun openExternalLink(url: String) {
         startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(url)))
@@ -797,8 +802,7 @@ class PinyinDictionaryFragment : Fragment(), OnItemChangedListener<PinyinDiction
         android.text.format.Formatter.formatFileSize(requireContext(), bytes)
 
     private fun dictionarySummary(entry: PinyinDictionaryCatalogEntry, bytes: Long): String {
-        val count = entry.entryCount?.let { formatCount(it) }
-            ?: getString(R.string.dictionary_entry_count_unknown)
+        val count = formatCount(entry.entryCount)
         return getString(R.string.dictionary_metadata, formatBytes(bytes), count)
     }
 

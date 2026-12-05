@@ -1,8 +1,20 @@
 {
-  "schema": "fcitx5-moqi-dictionary-index-v3",
+  "schema": "fcitx5-moqi-dictionary-index-v4",
   "min_client_versions": {
-    "android": "0.1.3",
-    "windows": "0.1.0"
+    "android": "0.1.3.18",
+    "windows": "0.3.0"
+  },
+  "categories": {
+    "general": {
+      "recommendation_zh": "通用词库（雾凇、白霜、万象、自定义拼音词库）建议只启用其中一个。同时启用多个通用词库会多占内存、拖慢加载，而候选几乎没有改善。",
+      "recommendation_en": "Enable only one general dictionary (Rime Ice, Rime Frost, Wanxiang or CustomPinyinDictionary). Enabling several general dictionaries adds memory use and load time while barely changing candidates.",
+      "short_recommendation_zh": "通用词库建议只启用一个。同时启用多个通用词库会多占内存、拖慢加载，候选几乎没有改善。"
+    },
+    "proper_noun": {
+      "recommendation_zh": "专有名词词库（中文维基）收录人名、地名、作品名等专有名词，可与一个通用词库同时启用，作为补充。",
+      "recommendation_en": "zhwiki contains proper nouns such as people, places and works, and can be enabled alongside one general dictionary as a supplement.",
+      "short_recommendation_zh": "收录人名、地名、作品名等专有名词，可与一个通用词库同时启用作为补充。"
+    }
   },
   "build": {
     "converter": "tools/dict-builder/convert.py",
@@ -18,9 +30,9 @@
       "revision": "dict-20260907",
       "normalization": "exact (word,full-pinyin): inherit official negative only; official zero/positive and absent matches become 0"
     },
-    "pinyindict_sha256": "b4b09d47b20e2042f9a4bf55cf51b20a18f132abd366d0706cb88f35b3713302",
+    "pinyindict_sha256": "e62db85140fadf6de5b0dd25212f4a810976215f310a803ff87e158b8c68ecb6",
     "librime_commit": "388911c517155eb09f7922db90771e31eaa71e54",
-    "rime_deployer_sha256": "ac23aa117f03083f59696dadf18a2e8a18f918508d4a0729843614430b3b6230"
+    "rime_deployer_sha256": "dd78194819c7743e71d8a402f3d4b77a0914ab7f6bc617578f3be7756a3ef0bd"
   },
   "dictionaries": [
     {
@@ -46,6 +58,9 @@
       "limitations": "Rime source converted to LibIME pinyindict format.",
       "attribution": "Rime-Frost contributors; source revision is pinned above.",
       "modification_statement": "Converted and normalized for Fcitx5/LibIME compatibility; exact official negative values are retained.",
+      "attribution_zh": "Rime-Frost（白霜拼音）贡献者（gaboolic/rime-frost）；来源版本见声明全文（NOTICE）。",
+      "modification_statement_zh": "已从 Rime 词库格式转换为 Fcitx5/LibIME 格式并按官方基础词库归一化；词语和完整拼音均与官方词条一致且官方值为负时，保留该负值，其余词条权重置为 0。",
+      "limitations_zh": "由固定版本的 Rime 源词库转换为 LibIME pinyindict 格式，不保留原 Rime 词频权重。",
       "technical_approved": true,
       "distribution_approved": true,
       "compatibility": {
@@ -77,6 +92,9 @@
       "limitations": "Only the pinned jichu table is included.",
       "attribution": "Rime-Wanxiang contributors; pinned jichu table only.",
       "modification_statement": "Converted and normalized for Fcitx5/LibIME compatibility; exact official negative values are retained.",
+      "attribution_zh": "Rime-Wanxiang（万象拼音）贡献者（amzxyz/rime-wanxiang）；仅包含固定的 jichu 基础词表。",
+      "modification_statement_zh": "已从 Rime 词库格式转换为 Fcitx5/LibIME 格式并按官方基础词库归一化；词语和完整拼音均与官方词条一致且官方值为负时，保留该负值，其余词条权重置为 0。",
+      "limitations_zh": "仅收录固定提交中的 jichu 基础词表。",
       "technical_approved": true,
       "distribution_approved": true,
       "compatibility": {
@@ -108,6 +126,9 @@
       "limitations": "Normalized against the pinned official LibIME Base; upstream README attribution for included third-party sources remains applicable.",
       "attribution": "wuhgit/CustomPinyinDictionary; upstream README credits FREEMDICT, Administrative-divisions-of-China, wgii, customs.gov.cn, National Bureau of Statistics, and other listed sources; those source rights remain separately attributed.",
       "modification_statement": "Converted and normalized for Fcitx5/LibIME compatibility; exact official negative values are retained.",
+      "attribution_zh": "wuhgit/CustomPinyinDictionary；其上游 README 列出的第三方数据来源（含 FREEMDICT、Administrative-divisions-of-China、wgii、customs.gov.cn、国家统计局等）各自权利与署名继续适用。",
+      "modification_statement_zh": "已为适配 Fcitx5/LibIME 转换并按官方基础词库归一化；词语和完整拼音均与官方词条一致且官方值为负时，保留该负值，其余词条权重置为 0。",
+      "limitations_zh": "收录内容以上游固定版本为准；上游 README 所列第三方词源的署名与条款继续适用。",
       "technical_approved": true,
       "distribution_approved": true,
       "compatibility": {
@@ -139,6 +160,9 @@
       "limitations": "Wikimedia-derived data; applicable Terms of Use, exceptions, attribution and ShareAlike/source obligations apply.",
       "attribution": "felixonmars/fcitx5-pinyin-zhwiki; generated data derives from Wikimedia dumps. Preserve Wikimedia attribution, GFDL/CC BY-SA notices, applicable Terms of Use and source/modification information.",
       "modification_statement": "Derived from fcitx5-pinyin-zhwiki/Wikimedia data and converted/normalized for Fcitx5/LibIME compatibility; exact official negative values are retained.",
+      "attribution_zh": "felixonmars/fcitx5-pinyin-zhwiki；词条数据派生自维基媒体（Wikimedia）转储，保留维基媒体署名、GFDL-1.3-or-later 与 CC-BY-SA-4.0 声明、适用使用条款及来源与修改说明。",
+      "modification_statement_zh": "基于 fcitx5-pinyin-zhwiki / 维基媒体数据转换并按官方基础词库归一化以适配 Fcitx5/LibIME；词语和完整拼音均与官方词条一致且官方值为负时，保留该负值，其余词条权重置为 0。",
+      "limitations_zh": "派生自维基媒体数据，受适用使用条款、例外规定、署名及相同方式共享（ShareAlike）与来源披露义务约束；主要用于人名、地名、作品名等专有名词补充。",
       "technical_approved": true,
       "distribution_approved": true,
       "compatibility": {
@@ -170,6 +194,9 @@
       "limitations": "Materialized through pinned Librime (388911c5) from Rime-Ice 3aea6d36 and converted to LibIME pinyindict format.",
       "attribution": "Rime-Ice contributors (iDvel/rime-ice); includes 8105, base, ext, tencent, and others tables (citing Wiktionary, BLCU frequency list, Huayu, THUOCL, indiejoseph Gist, Tencent AI Lab, and rime-essay-simp). Preserve Rime-Ice and upstream data-source attribution.",
       "modification_statement": "Materialized through pinned Librime (388911c517155eb09f7922db90771e31eaa71e54) and converted/normalized for Fcitx5/LibIME compatibility; exact official negative values are retained.",
+      "attribution_zh": "Rime-Ice（雾凇拼音）贡献者（iDvel/rime-ice）；包含 8105、base、ext、tencent、others 词表，所引上游来源含维基词典、北语字频表、华宇野风系统词库、THUOCL、indiejoseph Gist、腾讯词向量及 rime-essay-simp（简化字八股文）。请保留雾凇及各上游数据来源署名，详见声明全文（NOTICE）。",
+      "modification_statement_zh": "通过固定版本 Librime（388911c5）从 Rime-Ice 固定提交（3aea6d36）物化词表后，转换为 Fcitx5/LibIME 格式并按官方基础词库归一化；词语和完整拼音均与官方词条一致且官方值为负时，保留该负值，其余词条权重置为 0。",
+      "limitations_zh": "由固定版本 Librime（388911c5）物化后转换为 LibIME pinyindict 格式，不保留原 Rime 词频权重。所含词表及其来源见随发布提供的 NOTICE。",
       "technical_approved": true,
       "distribution_approved": true,
       "compatibility": {

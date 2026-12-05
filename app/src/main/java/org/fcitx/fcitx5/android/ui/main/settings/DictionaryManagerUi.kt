@@ -16,6 +16,7 @@ import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.OnBackPressedDispatcher
 import androidx.appcompat.widget.SwitchCompat
+import androidx.core.os.ConfigurationCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.ItemTouchHelper
@@ -29,6 +30,7 @@ import org.fcitx.fcitx5.android.data.pinyin.dict.PinyinDictionary
 import org.fcitx.fcitx5.android.ui.common.OnItemChangedListener
 import org.fcitx.fcitx5.android.ui.main.MainViewModel
 import splitties.resources.styledColor
+import java.util.Locale
 
 /** Dictionary-only list. Source entries stay separate from section/header positions. */
 @SuppressLint("NotifyDataSetChanged")
@@ -173,7 +175,10 @@ internal class DictionaryManagerUi(
                 DictionaryPresentation.Section.CatalogProperNoun -> R.string.dictionary_section_catalog_proper_noun
                 DictionaryPresentation.Section.Imported -> R.string.dictionary_section_imported
             })
-            if (section == DictionaryPresentation.Section.CatalogGeneral) {
+            val locale = ConfigurationCompat.getLocales(ctx.resources.configuration)[0]
+                ?: Locale.getDefault()
+            val recommendation = DictionaryPresentation.catalogRecommendation(section, rows, locale)
+            if (recommendation != null) {
                 val container = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
                 container.addView(TextView(ctx).apply {
                     text = headerTitle
@@ -181,10 +186,7 @@ internal class DictionaryManagerUi(
                     ViewCompat.setAccessibilityHeading(this, true)
                 })
                 container.addView(TextView(ctx).apply {
-                    text = ctx.getString(
-                        R.string.dictionary_general_recommendation,
-                        DictionaryPresentation.generalDictionaryNames()
-                    )
+                    text = recommendation
                     setTextAppearance(android.R.style.TextAppearance_Material_Caption)
                     setPadding(0, dp(4), 0, 0)
                 })

@@ -1,7 +1,12 @@
 /* SPDX-License-Identifier: LGPL-2.1-or-later */
 package org.fcitx.fcitx5.android.ui.main.settings
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.fcitx.fcitx5.android.data.pinyin.DictionaryCategory
+import org.fcitx.fcitx5.android.data.pinyin.DictionaryDisclosure
 import org.fcitx.fcitx5.android.data.pinyin.DictionaryInstallRecord
 import org.fcitx.fcitx5.android.data.pinyin.PinyinDictionaryCatalog
 import org.fcitx.fcitx5.android.data.pinyin.dict.BuiltinDictionary
@@ -22,15 +27,17 @@ class DictionaryPresentationTest {
 
     @Before
     fun setUp() {
-        PinyinDictionaryCatalog.indexBytesProvider = {
-            val candidates = listOf(
-                File("src/main/assets/${PinyinDictionaryCatalog.INDEX_ASSET_PATH}"),
-                File("app/src/main/assets/${PinyinDictionaryCatalog.INDEX_ASSET_PATH}")
-            )
-            val file = candidates.firstOrNull { it.isFile }
-                ?: error("Bundled index asset not found in ${candidates.map { it.path }}")
-            file.readBytes()
-        }
+        PinyinDictionaryCatalog.indexBytesProvider = ::bundledIndexBytes
+    }
+
+    private fun bundledIndexBytes(): ByteArray {
+        val candidates = listOf(
+            File("src/main/assets/${PinyinDictionaryCatalog.INDEX_ASSET_PATH}"),
+            File("app/src/main/assets/${PinyinDictionaryCatalog.INDEX_ASSET_PATH}")
+        )
+        return requireNotNull(candidates.firstOrNull { it.isFile }) {
+            "Bundled index asset not found in ${candidates.map { it.path }}"
+        }.readBytes()
     }
 
     @After
@@ -112,15 +119,62 @@ class DictionaryPresentationTest {
         }
     }
 
-    @Test fun generalDictionaryNamesFillRecommendationPlaceholderFromIndex() {
-        assertEquals(
-            "白霜、万象、自定义拼音词库、雾凇",
-            DictionaryPresentation.generalDictionaryNames(locale = Locale.SIMPLIFIED_CHINESE)
+    @Test fun recommendationsUsePublishedTextForBothLocalesAndOnlyVisibleGroups() {
+        val categories = Json.parseToJsonElement(bundledIndexBytes().decodeToString())
+            .jsonObject.getValue("categories").jsonObject
+        val entries = PinyinDictionaryCatalog.entries.map { CatalogPlaceholderDictionary(it.id, it.displayName) }
+        val rows = DictionaryPresentation.rows(entries, false)
+        val general = DictionaryPresentation.Section.CatalogGeneral
+        val properNoun = DictionaryPresentation.Section.CatalogProperNoun
+        for ((section, category) in mapOf(general to "general", properNoun to "proper_noun")) {
+            val copy = categories.getValue(category).jsonObject
+            for ((locale, suffix) in mapOf(Locale.TAIWAN to "zh", Locale.FRENCH to "en")) {
+                assertEquals(
+                    copy.getValue("recommendation_$suffix").jsonPrimitive.content,
+                    DictionaryPresentation.catalogRecommendation(section, rows, locale)
+                )
+            }
+            assertNull(DictionaryPresentation.catalogRecommendation(
+                section, rows.filterNot { it.section == section }, Locale.SIMPLIFIED_CHINESE
+            ))
+        }
+    }
+
+    @Test fun disclosuresUseVerbatimPublishedChineseAndEnglishFields() {
+        val published = Json.parseToJsonElement(bundledIndexBytes().decodeToString())
+            .jsonObject.getValue("dictionaries").jsonArray.map { it.jsonObject }
+        for (item in published) {
+            val id = item.getValue("id").jsonPrimitive.content
+            val entry = requireNotNull(PinyinDictionaryCatalog.find(id))
+            for ((locale, suffix) in mapOf(Locale.SIMPLIFIED_CHINESE to "_zh", Locale.ENGLISH to "")) {
+                val expected = DictionaryDisclosure(
+                    item.getValue("attribution$suffix").jsonPrimitive.content,
+                    item.getValue("modification_statement$suffix").jsonPrimitive.content,
+                    item.getValue("limitations$suffix").jsonPrimitive.content
+                )
+                assertEquals("$id $locale", expected, entry.localizedDisclosure(locale))
+            }
+        }
+    }
+
+    @Test fun existingV12DictionaryRecordsHaveIdenticalBytesAndOfferNoUpdates() {
+        // Content hashes from the dictionary-v1.2.0 release index.
+        val previousHashes = mapOf(
+            "rime-frost" to "b4880861161d585b21413fe554aa8f416beb39d68cf4ce3fba728df5fea584ff",
+            "rime-wanxiang" to "492a452604f1d63ec1edf5682846291db72f3caadc3b6cc8e51af52fab3772da",
+            "custom-pinyin" to "3b0a69679b71a3d3b88e9210906bea340c7633809fa872d2cfb9b53b00fe5555",
+            "zhwiki" to "9b24a65edc15e6e440cf0bf85308f69dc11359c82abcbea1904da71693eca4a5",
+            "rime-ice" to "c06ec1aea2dc3debd47a0dc3928670dce6217e9fad4dbcc80bdedc56a8492f09",
         )
-        assertEquals(
-            "Rime Frost, Wanxiang (jichu), CustomPinyinDictionary or Rime Ice",
-            DictionaryPresentation.generalDictionaryNames(locale = Locale.ENGLISH)
-        )
+        assertEquals(previousHashes, PinyinDictionaryCatalog.entries.associate { it.id to it.sha256 })
+        for (entry in PinyinDictionaryCatalog.entries) {
+            val record = DictionaryInstallRecord("dictionary-v1.2.0", entry.version, previousHashes.getValue(entry.id))
+            for (enabled in listOf(true, false)) {
+                val row = DictionaryPresentation.row(installed(entry.id, enabled), false, mapOf(entry.id to record))
+                assertEquals(entry.id, enabled, row.enabled)
+                assertFalse(entry.id, row.updateAvailable)
+            }
+        }
     }
 
     @Test fun importedObjectsHaveOnlyFileFactsAndRemainSeparate() {
