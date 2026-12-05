@@ -2,7 +2,7 @@
 
 这是 `fcitx5-android-fusion-enhanced` 的自构建发布线，包含 fcitx5-chinese-addons 的 **MoQi Auxiliary Filter**（墨奇辅助筛选）。与上游官方构建无隶属关系，请勿当作官方版本。
 
-- fcitx5-android：当前产品开发分支
+- fcitx5-android：`v0.1.3-fusion.18`
 - fcitx5-chinese-addons：固定提交 `051c59475a6d74837ac454b5d6be8410da822146`
 - 墨奇码表：[`gaboolic/moqima-tables`](https://github.com/gaboolic/moqima-tables) @ `6d8ba8f1c57466f358e682baefe11bbd0fe389ab`（MIT），SHA256 `66deab4aaba1285e3c85eb3a364c21bc08db1911b61df8e934f0d006ca7e7923`
 
@@ -36,13 +36,12 @@
 
 基于 [fcitx5-android](https://github.com/fcitx5-android/fcitx5-android)（LGPL-2.1）构建，对应源代码见上方两个 fork 的相应提交/标签。墨奇码表来自 `gaboolic/moqima-tables`（MIT），许可证文本见 [moqima-tables.LICENSE](https://github.com/choicky/fcitx5-chinese-addons/blob/feature/moqi-filter/third_party/moqima-tables.LICENSE)。英文词库 `english_lexicon.tsv` 与系统中英短语表 `cn_en_phrases.tsv` 是 GPL-3.0-only 的可分离数据文件，源自 Rime Ice/Frost；许可文本见 fcitx5-chinese-addons 的 [data-licenses/english/NOTICE](https://github.com/choicky/fcitx5-chinese-addons/blob/051c59475a6d74837ac454b5d6be8410da822146/data-licenses/english/NOTICE)。
 
-## 本次更新（v0.1.3-fusion.16 → v0.1.3-fusion.17）
+## 本次更新（v0.1.3-fusion.17 → v0.1.3-fusion.18）
 
-- 第三方拼音词库目录升级至 [`choicky/fusion-dictionaries`](https://github.com/choicky/fusion-dictionaries) 的 `dictionary-v1.2.0`（内嵌 `index.json` v3），完整钉点与元数据登记见 [fusion-controller ROADMAP「Shared engine pin set」](https://github.com/choicky/fusion-controller/blob/main/docs/ROADMAP.md#shared-engine-pin-set)。
-- 雾凇（Rime-Ice）转为正常目录下载，不再需要手动导入研究包。
-- 新下载的目录词库默认以禁用状态安装（更新已有词库保持原开关状态；手动导入 `.dict` 仍默认启用），规则与测量依据见 [fusion-controller 词库测量与跨端规则](https://github.com/choicky/fusion-controller/blob/main/docs/dictionary-v1.2.0-measurement.md)。
-- 词库管理页将目录词库分为「通用词库」与「专有名词词库」两组，并在「通用词库」标题下显示推荐说明（建议仅启用一个通用词库，中文维基可作为专有名词补充同时启用）。
-- 此前导入的研究版 `rime-ice.dict` 会显示「可更新」，更新后保持原启用/禁用状态。
-- 注意：如果此前曾以其他文件名手动导入过雾凇词库，请在下载官方雾凇词库后删除旧副本，避免重复加载。
-- versionCode 212 → 222（arm64-v8a），可在 v0.1.3-fusion.16 上直接覆盖升级。
-- 本版本未做真机验收；真机行为由所有者安装后确认。未完成验收不代表已通过。
+- 第三方拼音词库目录跟进 [`choicky/fusion-dictionaries`](https://github.com/choicky/fusion-dictionaries) 的 `dictionary-v2.0.0`（内嵌 `index.json` v4）。发布与钉点见 [fusion-controller ROADMAP「Shared data」](https://github.com/choicky/fusion-controller/blob/main/docs/ROADMAP.md#shared-engine-pin-set)。
+- 通用词库、专有名词词库的推荐语以及中文署名、改动说明、使用限制均取自发布目录。
+- 目录读取采用更严格的[共享结构与语义校验](https://github.com/choicky/fusion-controller/blob/main/docs/dictionary-manager-plan.md#catalog-index-next-design)。
+- 修正下载时的版本判断。fusion.17 及更早版本正确判定为低于最低要求 `0.1.3.18`。
+- 五份目录词库的内容与上一版一致，已有安装记录的词库不会提示更新。
+- versionCode 222 → 232（arm64-v8a）。
+- 本版本未做真机验收。

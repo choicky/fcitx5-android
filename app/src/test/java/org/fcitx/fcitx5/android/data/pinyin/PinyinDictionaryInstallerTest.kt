@@ -244,8 +244,8 @@ class PinyinDictionaryInstallerTest {
         sourceRepository = "https://example.test/source",
         sourceRevision = "test",
         sourceInputSha256 = "test",
-        limitations = "test",
-        attribution = "test",
-        modificationStatement = "test"
+        englishDisclosure = DictionaryDisclosure("test", "test", "test"),
+        chineseDisclosure = DictionaryDisclosure("test", "test", "test"),
+        entryCount = 1
     )
 }

@@ -3,6 +3,15 @@
  */
 package org.fcitx.fcitx5.android.data.pinyin
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -11,7 +20,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.io.File
-import java.security.MessageDigest
 import java.util.Locale
 
 class PinyinDictionaryCatalogTest {
@@ -39,14 +47,17 @@ class PinyinDictionaryCatalogTest {
     @Test
     fun embeddedIndexMatchesPinnedSha256AndParsesFiveEntriesInOrder() {
         val bytes = bundledIndexBytes()
-        val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
-            .joinToString("") { "%02x".format(it) }
-        assertEquals(PinyinDictionaryCatalog.INDEX_SHA256, digest)
+        assertEquals(PinyinDictionaryCatalog.INDEX_SHA256, PinyinDictionaryCatalog.sha256Hex(bytes))
+        val parsed = PinyinDictionaryCatalog.parseIndex(bytes, PinyinDictionaryCatalog.INDEX_SHA256)
+        assertTrue(parsed.toString(), parsed is DictionaryCatalogReadResult.Valid)
+        val catalog = (parsed as DictionaryCatalogReadResult.Valid).catalog
+        assertEquals(catalog.entries, PinyinDictionaryCatalog.entries)
+        assertEquals(DictionaryCategory.entries.toSet(), catalog.categories.keys)
 
         assertEquals("choicky/fusion-dictionaries", PinyinDictionaryCatalog.RELEASE_REPOSITORY)
-        assertEquals("dictionary-v1.2.0", PinyinDictionaryCatalog.RELEASE_TAG)
-        assertEquals("0.1.3", PinyinDictionaryCatalog.minBaseVersion)
-        assertTrue(PinyinDictionaryCatalog.baseCompatible("0.1.3-fusion.17"))
+        assertEquals("dictionary-v2.0.0", PinyinDictionaryCatalog.RELEASE_TAG)
+        assertEquals("0.1.3.18", PinyinDictionaryCatalog.minBaseVersion)
+        assertFalse(PinyinDictionaryCatalog.baseCompatible("0.1.3-fusion.17"))
         assertFalse(PinyinDictionaryCatalog.baseCompatible("0.1.2-fusion.1"))
 
         assertEquals(
@@ -68,21 +79,20 @@ class PinyinDictionaryCatalogTest {
         val hex64 = Regex("^[0-9a-f]{64}$")
         PinyinDictionaryCatalog.entries.forEach { entry ->
             assertEquals(
-                "https://github.com/choicky/fusion-dictionaries/releases/download/dictionary-v1.2.0/${entry.id}.dict",
+                "https://github.com/choicky/fusion-dictionaries/releases/download/dictionary-v2.0.0/${entry.id}.dict",
                 entry.url
             )
             assertTrue(hex64.matches(entry.sha256))
-            assertNotNull(entry.noticeSha256)
-            assertTrue(hex64.matches(entry.noticeSha256!!))
+            assertTrue(hex64.matches(entry.noticeSha256))
             assertEquals(40, entry.sourceRevision.length)
-            if (entry.sourceInputSha256 != null) assertTrue(hex64.matches(entry.sourceInputSha256))
+            assertTrue(hex64.matches(entry.sourceInputSha256))
             assertTrue(entry.size > 0)
-            assertTrue(entry.entryCount == null || entry.entryCount > 0)
+            assertTrue(entry.entryCount > 0)
             assertTrue(entry.license.isNotBlank())
             assertTrue(entry.licenseUrl.startsWith("https://"))
             assertTrue(entry.sourceRepository.startsWith("https://"))
-            assertTrue(entry.attribution.isNotBlank())
-            assertTrue(entry.modificationStatement.isNotBlank())
+            assertTrue(entry.englishDisclosure.attribution.isNotBlank())
+            assertTrue(entry.englishDisclosure.modificationStatement.isNotBlank())
             assertTrue(entry.displayNameZh.isNotBlank())
         }
     }
@@ -139,7 +149,7 @@ class PinyinDictionaryCatalogTest {
         assertEquals(34_496_975L, zhwiki.size)
         assertEquals(1_673_006L, zhwiki.entryCount)
         assertEquals(DictionaryCategory.ProperNoun, zhwiki.category)
-        assertTrue(zhwiki.modificationStatement.contains("normalized"))
+        assertTrue(zhwiki.englishDisclosure.modificationStatement.contains("normalized"))
     }
 
     @Test
@@ -150,7 +160,7 @@ class PinyinDictionaryCatalogTest {
         assertEquals("Rime-Ice", ice.canonicalName)
         assertEquals(DictionaryCategory.General, ice.category)
         assertEquals(
-            "https://github.com/choicky/fusion-dictionaries/releases/download/dictionary-v1.2.0/rime-ice.dict",
+            "https://github.com/choicky/fusion-dictionaries/releases/download/dictionary-v2.0.0/rime-ice.dict",
             ice.url
         )
         assertEquals(
@@ -161,141 +171,137 @@ class PinyinDictionaryCatalogTest {
         assertEquals(1_885_206L, ice.entryCount)
     }
 
-    @Test
-    fun loaderRejectsWrongSchema() {
-        val logs = mutableListOf<String>()
-        val json = validIndexJson(schema = "fcitx5-moqi-dictionary-index-v2")
-        val loaded = PinyinDictionaryCatalog.parseIndex(json.toByteArray(), logger = logs::add)
-        assertTrue(loaded.entries.isEmpty())
-        assertTrue(logs.any { it.contains("schema", ignoreCase = true) })
+    // Copied from dictionary-v2.0.0. Cross-repository equality is checked by hand at each follow.
+    private val fixtureBytes: ByteArray by lazy {
+        requireNotNull(javaClass.getResourceAsStream("/conformance-fixtures.json")).use { it.readBytes() }
+    }
+    private val fixtures: JsonObject by lazy {
+        Json.parseToJsonElement(fixtureBytes.decodeToString()).jsonObject
     }
 
     @Test
-    fun loaderRejectsMissingRequiredField() {
-        val logs = mutableListOf<String>()
-        val json = """
-            {
-              "schema": "fcitx5-moqi-dictionary-index-v3",
-              "release_tag": "dictionary-v1.2.0",
-              "min_client_versions": {"android": "0.1.3"},
-              "dictionaries": [
-                {
-                  "id": "demo",
-                  "display_name": "Demo"
-                }
-              ]
-            }
-        """.trimIndent()
-        val loaded = PinyinDictionaryCatalog.parseIndex(json.toByteArray(), logger = logs::add)
-        assertTrue(loaded.entries.isEmpty())
-        assertTrue(logs.isNotEmpty())
-    }
-
-    @Test
-    fun loaderRejectsBadHash() {
-        val logs = mutableListOf<String>()
-        val json = validIndexJson(
-            entries = listOf(validEntryJson(id = "demo", sha256 = "not-a-valid-sha256"))
+    fun fixtureResourceMatchesPublishedSha256() {
+        assertEquals(
+            "adc4d1cf7322c5704d369a109a974174813e6859b8836f5879ab4047c350238e",
+            PinyinDictionaryCatalog.sha256Hex(fixtureBytes)
         )
-        val loaded = PinyinDictionaryCatalog.parseIndex(json.toByteArray(), logger = logs::add)
-        assertTrue(loaded.entries.isEmpty())
-        assertTrue(logs.any { it.contains("SHA-256", ignoreCase = true) })
     }
 
     @Test
-    fun loaderRejectsDuplicateId() {
-        val logs = mutableListOf<String>()
-        val json = validIndexJson(
-            entries = listOf(validEntryJson(id = "demo"), validEntryJson(id = "demo"))
-        )
-        val loaded = PinyinDictionaryCatalog.parseIndex(json.toByteArray(), logger = logs::add)
-        assertTrue(loaded.entries.isEmpty())
-        assertTrue(logs.any { it.contains("duplicate", ignoreCase = true) })
-    }
-
-    @Test
-    fun loaderRejectsNonPositiveSizeAndWrongArtifactName() {
-        val sizeLogs = mutableListOf<String>()
-        val badSize = validIndexJson(entries = listOf(validEntryJson(id = "demo", size = 0)))
-        assertTrue(PinyinDictionaryCatalog.parseIndex(badSize.toByteArray(), logger = sizeLogs::add).entries.isEmpty())
-        assertTrue(sizeLogs.any { it.contains("size", ignoreCase = true) })
-
-        val artifactLogs = mutableListOf<String>()
-        val badArtifact = validIndexJson(entries = listOf(validEntryJson(id = "demo", artifact = "other.dict")))
-        assertTrue(PinyinDictionaryCatalog.parseIndex(badArtifact.toByteArray(), logger = artifactLogs::add).entries.isEmpty())
-        assertTrue(artifactLogs.any { it.contains("artifact", ignoreCase = true) })
-    }
-
-    @Test
-    fun loaderSkipsUnknownCategoryAndUnapprovedEntries() {
-        val logs = mutableListOf<String>()
-        val json = validIndexJson(
-            entries = listOf(
-                validEntryJson(id = "good"),
-                validEntryJson(id = "mystery", category = "experimental"),
-                validEntryJson(id = "unapproved-tech", technicalApproved = false),
-                validEntryJson(id = "unapproved-dist", distributionApproved = false)
+    fun sharedCatalogCasesMatchBothStagesAndVisibleOrder() {
+        val cases = fixtures.getValue("catalog_cases").jsonArray
+        assertEquals(62, cases.size)
+        for (case in cases) {
+            val fixture = case.jsonObject
+            val caseId = fixture.text("id")
+            val expect = fixture.getValue("expect").jsonObject
+            val result = PinyinDictionaryCatalog.parseIndex(
+                fixture.getValue("index").toString().encodeToByteArray()
             )
-        )
-        val loaded = PinyinDictionaryCatalog.parseIndex(json.toByteArray(), logger = logs::add)
-        assertEquals(listOf("good"), loaded.entries.map { it.id })
-        assertTrue(logs.any { it.contains("mystery") && it.contains("category", ignoreCase = true) })
-        assertTrue(logs.any { it.contains("unapproved-tech") && it.contains("approved", ignoreCase = true) })
-        assertTrue(logs.any { it.contains("unapproved-dist") && it.contains("approved", ignoreCase = true) })
+            val structure = result !is DictionaryCatalogReadResult.StructureError
+            val semantics = when (result) {
+                is DictionaryCatalogReadResult.StructureError -> null
+                is DictionaryCatalogReadResult.SemanticError -> false
+                is DictionaryCatalogReadResult.Valid -> true
+            }
+            val visibleIds = (result as? DictionaryCatalogReadResult.Valid)?.catalog?.entries?.map { it.id }
+            assertEquals("$caseId structure ($result)", expect.getValue("structure").jsonPrimitive.boolean, structure)
+            val expectedSemantics = expect.getValue("semantics").takeUnless { it == JsonNull }
+                ?.jsonPrimitive?.boolean
+            assertEquals("$caseId semantics ($result)", expectedSemantics, semantics)
+            val expectedIds = expect.getValue("visible_ids").takeUnless { it == JsonNull }
+                ?.jsonArray?.map { it.jsonPrimitive.content }
+            assertEquals("$caseId visible IDs", expectedIds, visibleIds)
+            if (caseId == "mismatch-artifact") {
+                val failure = result as DictionaryCatalogReadResult.SemanticError
+                assertTrue("$caseId: ${failure.reason}", failure.reason.contains(".artifact:"))
+            }
+        }
     }
 
-    private fun validIndexJson(
-        schema: String = PinyinDictionaryCatalog.EXPECTED_SCHEMA,
-        entries: List<String> = listOf(validEntryJson(id = "demo"))
-    ): String = """
-        {
-          "schema": "$schema",
-          "release_tag": "dictionary-v1.2.0",
-          "min_client_versions": {
-            "android": "0.1.3",
-            "windows": "0.1.0"
-          },
-          "dictionaries": [
-            ${entries.joinToString(",\n")}
-          ]
+    @Test
+    fun sharedVersionCasesUseDownloadComparison() {
+        val cases = fixtures.getValue("client_version_cases").jsonArray
+        assertEquals(8, cases.size)
+        for (case in cases) {
+            val fixture = case.jsonObject
+            // The Windows fixture inputs are three-component numeric versions,
+            // also supported by this download comparison.
+            assertEquals(
+                fixture.text("id"),
+                fixture.getValue("accept").jsonPrimitive.boolean,
+                PinyinDictionaryCatalog.baseCompatible(fixture.text("client_version"), fixture.text("minimum"))
+            )
         }
-    """.trimIndent()
+    }
 
-    private fun validEntryJson(
-        id: String,
-        category: String = "general",
-        artifact: String = "$id.dict",
-        sha256: String = "a".repeat(64),
-        size: Long = 1024L,
-        technicalApproved: Boolean = true,
-        distributionApproved: Boolean = true
-    ): String = """
-        {
-          "id": "$id",
-          "display_name": "Demo $id",
-          "canonical_name": "Demo-$id",
-          "display_name_zh": "示例 $id",
-          "category": "$category",
-          "artifact": "$artifact",
-          "version": "dictionary-v1.2.0",
-          "source_repository": "https://example.test/$id",
-          "source_revision": "${"1".repeat(40)}",
-          "source_input_sha256": "${"2".repeat(64)}",
-          "sha256": "$sha256",
-          "size": $size,
-          "entry_count": 100,
-          "license": "MIT",
-          "license_url": "https://example.test/license",
-          "license_file": "$id.LICENSE",
-          "license_sha256": "${"3".repeat(64)}",
-          "notice_file": "$id.NOTICE",
-          "notice_sha256": "${"4".repeat(64)}",
-          "limitations": "None",
-          "attribution": "Test attribution",
-          "modification_statement": "Converted for testing",
-          "technical_approved": $technicalApproved,
-          "distribution_approved": $distributionApproved,
-          "compatibility": "libime-1.1"
+    @Test
+    fun sharedIndexHashCasesUseOriginalUtf8Bytes() {
+        val pin = fixtures.getValue("index_hash").jsonObject
+        val bytes = pin.text("index_json").encodeToByteArray()
+        val cases = pin.getValue("cases").jsonArray
+        assertEquals(2, cases.size)
+        for (case in cases) {
+            val fixture = case.jsonObject
+            val caseId = fixture.text("id")
+            val result = PinyinDictionaryCatalog.parseIndex(bytes, fixture.text("sha256"))
+            assertEquals(
+                "$caseId ($result)",
+                fixture.getValue("accept").jsonPrimitive.boolean,
+                result is DictionaryCatalogReadResult.Valid
+            )
+            if (result is DictionaryCatalogReadResult.StructureError) {
+                assertTrue(caseId, result.reason.contains("SHA-256 mismatch"))
+            }
         }
-    """.trimIndent()
+    }
+
+    @Test
+    fun downloadGateNormalizesGitDescribeAndRejectsInvalidVersions() {
+        val cases = mapOf(
+            "v0.1.3-fusion.18-0-g0123abcd" to true,
+            "v0.1.3-fusion.17-0-g475ab88e" to false,
+            "v0.1.3-fusion.17-5-gdeadbee" to false,
+            "v0.1.3-fusion.18-2-g0123abcd-dirty" to true,
+            "v0.1.3-fusion.17-5-gdeadbee-dirty" to false,
+            "475ab88e" to false,
+            "12345678" to false,
+            "v0.1.3-fusion.2147483648-0-g0123abcd" to false,
+            "2147483648.1.3" to false,
+            "0.1-fusion.18" to false,
+            "v0.1.3-fusion.18-0-gzzzz" to false,
+        )
+        for ((version, expected) in cases) {
+            assertEquals(version, expected, PinyinDictionaryCatalog.baseCompatible(version))
+        }
+        assertFalse(PinyinDictionaryCatalog.baseCompatible("0.1.4", "0.1.3.2147483648"))
+    }
+
+    @Test
+    fun invalidBundledPinLeavesAnEmptyCatalogAndClosedDownloadGate() {
+        PinyinDictionaryCatalog.indexBytesProvider = { "{}".encodeToByteArray() }
+        assertTrue(PinyinDictionaryCatalog.categories.isEmpty())
+        assertTrue(PinyinDictionaryCatalog.entries.isEmpty())
+        assertFalse(PinyinDictionaryCatalog.baseCompatible("v0.1.3-fusion.18-0-g0123abcd"))
+    }
+
+    @Test
+    fun unapprovedEntryStillFailsEitherValidationStage() {
+        val cases = fixtures.getValue("catalog_cases").jsonArray.map { it.jsonObject }
+        val index = cases.first { it.text("id") == "filtered-distribution-approved" }
+            .getValue("index").jsonObject
+        val entry = index.getValue("dictionaries").jsonArray.single().jsonObject
+        for ((field, value) in mapOf("size" to JsonPrimitive(0), "artifact" to JsonPrimitive("other.dict"))) {
+            val changed = JsonObject(entry + (field to value))
+            val candidate = JsonObject(index + ("dictionaries" to JsonArray(listOf(changed))))
+            val result = PinyinDictionaryCatalog.parseIndex(candidate.toString().encodeToByteArray())
+            if (field == "size") {
+                assertTrue(result.toString(), result is DictionaryCatalogReadResult.StructureError)
+            } else {
+                assertTrue(result.toString(), result is DictionaryCatalogReadResult.SemanticError)
+            }
+        }
+    }
+
+    private fun JsonObject.text(key: String): String = getValue(key).jsonPrimitive.content
 }
