@@ -1,19 +1,43 @@
 /* SPDX-License-Identifier: LGPL-2.1-or-later */
 package org.fcitx.fcitx5.android.ui.main.settings
 
+import org.fcitx.fcitx5.android.data.pinyin.DictionaryCategory
 import org.fcitx.fcitx5.android.data.pinyin.DictionaryInstallRecord
 import org.fcitx.fcitx5.android.data.pinyin.PinyinDictionaryCatalog
 import org.fcitx.fcitx5.android.data.pinyin.dict.BuiltinDictionary
 import org.fcitx.fcitx5.android.data.pinyin.dict.CatalogPlaceholderDictionary
 import org.fcitx.fcitx5.android.data.pinyin.dict.LibIMEDictionary
 import org.fcitx.fcitx5.android.data.pinyin.dict.StaticPinyinDictionary
+import org.junit.After
 import org.junit.Assert.*
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.util.Locale
 
 class DictionaryPresentationTest {
     @get:Rule val folder = TemporaryFolder()
+
+    @Before
+    fun setUp() {
+        PinyinDictionaryCatalog.indexBytesProvider = {
+            val candidates = listOf(
+                File("src/main/assets/${PinyinDictionaryCatalog.INDEX_ASSET_PATH}"),
+                File("app/src/main/assets/${PinyinDictionaryCatalog.INDEX_ASSET_PATH}")
+            )
+            val file = candidates.firstOrNull { it.isFile }
+                ?: error("Bundled index asset not found in ${candidates.map { it.path }}")
+            file.readBytes()
+        }
+    }
+
+    @After
+    fun tearDown() {
+        PinyinDictionaryCatalog.indexBytesProvider = null
+    }
+
     private fun installed(name: String, enabled: Boolean) =
         LibIMEDictionary(folder.newFile("$name.dict${if (enabled) "" else ".disable"}"))
 
@@ -41,30 +65,62 @@ class DictionaryPresentationTest {
     @Test fun installedCatalogStatesUseLocalSizeAndRetainCatalogProvenanceOnly() {
         listOf(true, false).forEach { enabled ->
             val row = DictionaryPresentation.row(installed("rime-frost", enabled), false)
-            assertEquals(DictionaryPresentation.Section.Catalog, row.section)
+            assertEquals(DictionaryPresentation.Section.CatalogGeneral, row.section)
             assertEquals(enabled, row.enabled)
             assertTrue(row.installed)
             assertTrue(row.removable)
             assertEquals(0L, row.size)
             assertEquals(2_010_605L, row.entryCount)
-            assertEquals(PinyinDictionaryCatalog.RELEASE_TAG, row.catalog!!.version)
+            assertEquals("211de1ca927b6c876e384c6de42e1cc8af868c68", row.catalog!!.version)
             assertEquals(DictionaryPresentation.Acquisition.None, row.acquisition)
         }
     }
 
-    @Test fun everyCatalogObjectRemainsVisibleBeforeInstallationWithItsRealAction() {
-        val placeholders = PinyinDictionaryCatalog.entries.map { CatalogPlaceholderDictionary(it.id, it.displayName) }
-        val rows = DictionaryPresentation.rows(placeholders, false)
-        assertEquals(PinyinDictionaryCatalog.entries.map { it.id }, rows.map { it.catalog!!.id })
+    @Test fun everyCatalogObjectRemainsVisibleInTwoGroupsWithDownloadActionOnly() {
+        assertEquals(
+            listOf(DictionaryPresentation.Acquisition.None, DictionaryPresentation.Acquisition.Download),
+            DictionaryPresentation.Acquisition.entries
+        )
+        val placeholders = PinyinDictionaryCatalog.entries.map {
+            CatalogPlaceholderDictionary(it.id, it.localizedDisplayName(Locale.SIMPLIFIED_CHINESE))
+        }
+        val rows = DictionaryPresentation.rows(placeholders, false, locale = Locale.SIMPLIFIED_CHINESE)
+        assertEquals(
+            listOf("rime-frost", "rime-wanxiang", "custom-pinyin", "rime-ice", "zhwiki"),
+            rows.map { it.catalog!!.id }
+        )
+        assertEquals(
+            listOf(
+                DictionaryPresentation.Section.CatalogGeneral,
+                DictionaryPresentation.Section.CatalogGeneral,
+                DictionaryPresentation.Section.CatalogGeneral,
+                DictionaryPresentation.Section.CatalogGeneral,
+                DictionaryPresentation.Section.CatalogProperNoun
+            ),
+            rows.map { it.section }
+        )
+        assertEquals(
+            listOf("白霜", "万象", "自定义拼音词库", "雾凇", "中文维基"),
+            rows.map { it.name }
+        )
         rows.forEach { row ->
-            assertEquals(DictionaryPresentation.Section.Catalog, row.section)
             assertFalse(row.installed)
             assertNull(row.enabled)
             assertFalse(row.removable)
             assertEquals(row.catalog!!.size, row.size)
-            assertEquals(if (row.catalog.privateImportOnly) DictionaryPresentation.Acquisition.ResearchImport
-                else DictionaryPresentation.Acquisition.Download, row.acquisition)
+            assertEquals(DictionaryPresentation.Acquisition.Download, row.acquisition)
         }
+    }
+
+    @Test fun generalDictionaryNamesFillRecommendationPlaceholderFromIndex() {
+        assertEquals(
+            "白霜、万象、自定义拼音词库、雾凇",
+            DictionaryPresentation.generalDictionaryNames(locale = Locale.SIMPLIFIED_CHINESE)
+        )
+        assertEquals(
+            "Rime Frost, Wanxiang (jichu), CustomPinyinDictionary or Rime Ice",
+            DictionaryPresentation.generalDictionaryNames(locale = Locale.ENGLISH)
+        )
     }
 
     @Test fun importedObjectsHaveOnlyFileFactsAndRemainSeparate() {
@@ -111,17 +167,32 @@ class DictionaryPresentationTest {
         val untracked = DictionaryPresentation.row(dictionary, false)
         assertFalse(untracked.updateAvailable)
         assertNull(untracked.installedVersion)
+
+        val mismatched = DictionaryPresentation.row(
+            installed("rime-ice", true), false, emptyMap(), mismatchedIds = setOf("rime-ice")
+        )
+        assertTrue(mismatched.updateAvailable)
+        assertNull(mismatched.installedVersion)
     }
 
     @Test fun groupingAndCatalogOrderAreStableAcrossInstallationStates() {
         val frost = installed("rime-frost", true)
+        val zhwiki = installed("zhwiki", false)
         val imported = installed("notes", false)
         val base = StaticPinyinDictionary(StaticPinyinDictionary.Kind.Base, "Base", "Base")
         val ice = CatalogPlaceholderDictionary("rime-ice", "Ice")
-        val rows = DictionaryPresentation.rows(listOf(imported, frost, ice, base), false)
-        assertEquals(listOf(DictionaryPresentation.Section.Core, DictionaryPresentation.Section.Catalog,
-            DictionaryPresentation.Section.Catalog, DictionaryPresentation.Section.Imported), rows.map { it.section })
-        assertEquals(listOf("rime-ice", "rime-frost"), rows.mapNotNull { it.catalog?.id })
+        val rows = DictionaryPresentation.rows(listOf(imported, zhwiki, frost, ice, base), false)
+        assertEquals(
+            listOf(
+                DictionaryPresentation.Section.Core,
+                DictionaryPresentation.Section.CatalogGeneral,
+                DictionaryPresentation.Section.CatalogGeneral,
+                DictionaryPresentation.Section.CatalogProperNoun,
+                DictionaryPresentation.Section.Imported
+            ),
+            rows.map { it.section }
+        )
+        assertEquals(listOf("rime-frost", "rime-ice", "zhwiki"), rows.mapNotNull { it.catalog?.id })
     }
 
     @Test fun englishVocabularySurfacesTruthfulReadOnlyMetadata() {

@@ -87,7 +87,7 @@ class PinyinDictionaryFragment : Fragment(), OnItemChangedListener<PinyinDiction
     private var downloadUiJob: Job? = null
     private var downloadDialog: AlertDialog? = null
     private var downloadEntry: PinyinDictionaryCatalogEntry? = null
-    private var privateImportEntry: PinyinDictionaryCatalogEntry? = null
+    private val freshlyInstalledIds = mutableSetOf<String>()
     private var downloadProgressView: ProgressBar? = null
     private var downloadDetailsView: TextView? = null
     private var downloadStatusView: TextView? = null
@@ -110,18 +110,24 @@ class PinyinDictionaryFragment : Fragment(), OnItemChangedListener<PinyinDiction
         DictionaryManagerUi(requireContext(), initialEntries(), viewModel,
             extBEnabled = { extBEnabled },
             installRecords = { PinyinDictManager.catalogRecords() },
+            mismatchedIds = { PinyinDictManager.mismatchedCatalogIds() },
             metadata = { row ->
                 val facts = row.size?.let { size ->
                     row.entryCount?.let { count ->
                         getString(R.string.dictionary_metadata, formatBytes(size), formatCount(count))
                     } ?: formatBytes(size)
                 }
-                if (row.updateAvailable) {
-                    listOfNotNull(facts, getString(R.string.dictionary_update_available))
-                        .joinToString(" · ")
-                } else {
-                    facts
-                }
+                val updateHint = if (row.updateAvailable) {
+                    getString(R.string.dictionary_update_available)
+                } else null
+                val disabledHint = if (row.installed && row.enabled == false &&
+                    row.catalog?.id in freshlyInstalledIds
+                ) {
+                    getString(R.string.dictionary_downloaded_disabled_hint)
+                } else null
+                listOfNotNull(facts, updateHint, disabledHint)
+                    .joinToString(" · ")
+                    .takeIf { it.isNotEmpty() }
             },
             toggle = ::setDictionaryEnabled,
             detail = ::showDictionaryDetail,
@@ -135,7 +141,12 @@ class PinyinDictionaryFragment : Fragment(), OnItemChangedListener<PinyinDiction
         when (entry) {
             is StaticPinyinDictionary -> setExtBEnabled(enabled)
             is LibIMEDictionary -> {
-                if (enabled) entry.enable() else entry.disable()
+                if (enabled) {
+                    entry.enable()
+                    freshlyInstalledIds.remove(entry.name)
+                } else {
+                    entry.disable()
+                }
                 ui.updateItem(ui.indexItem(entry), entry)
             }
         }
@@ -146,7 +157,7 @@ class PinyinDictionaryFragment : Fragment(), OnItemChangedListener<PinyinDiction
         val installedIds = installed.filterIsInstance<LibIMEDictionary>().map { it.name }.toSet()
         val catalog = PinyinDictionaryCatalog.entries
             .filterNot { it.id in installedIds }
-            .map { CatalogPlaceholderDictionary(it.id, it.displayName) }
+            .map { CatalogPlaceholderDictionary(it.id, it.localizedDisplayName()) }
         return listOf(
             StaticPinyinDictionary(
                 StaticPinyinDictionary.Kind.Base,
@@ -251,7 +262,12 @@ class PinyinDictionaryFragment : Fragment(), OnItemChangedListener<PinyinDiction
 
     private fun showDictionaryDetail(dictionary: PinyinDictionary) {
         val root = managerRoot ?: return
-        val row = DictionaryPresentation.row(dictionary, extBEnabled, PinyinDictManager.catalogRecords())
+        val row = DictionaryPresentation.row(
+            dictionary,
+            extBEnabled,
+            PinyinDictManager.catalogRecords(),
+            PinyinDictManager.mismatchedCatalogIds()
+        )
         if (!row.manageable) return
         detailName = dictionary.name
         ui.exitMultiSelect()
@@ -313,18 +329,18 @@ class PinyinDictionaryFragment : Fragment(), OnItemChangedListener<PinyinDiction
             text(getString(R.string.dictionary_normalization_notice))
             field(R.string.dictionary_limitations, catalog.limitations)
             if (!row.installed) {
-                action(if (catalog.privateImportOnly) R.string.import_research_dictionary
-                    else R.string.download_dictionary) { showCatalogEntry(catalog) }
+                action(R.string.download_dictionary) { showCatalogEntry(catalog) }
             } else {
+                if (row.enabled == false && catalog.id in freshlyInstalledIds) {
+                    text(getString(R.string.dictionary_downloaded_disabled_hint))
+                }
                 // Phase 5D installed-version identity and the user-visible update action.
                 row.installedVersion?.let {
                     field(R.string.dictionary_installed_version, it)
                 } ?: text(getString(R.string.dictionary_installed_unknown))
                 if (row.updateAvailable) {
                     text(getString(R.string.dictionary_update_available))
-                    if (!catalog.privateImportOnly) {
-                        action(R.string.dictionary_update_action) { downloadCatalogEntry(catalog) }
-                    }
+                    action(R.string.dictionary_update_action) { downloadCatalogEntry(catalog) }
                 }
             }
         }
@@ -457,8 +473,7 @@ class PinyinDictionaryFragment : Fragment(), OnItemChangedListener<PinyinDiction
 
     private fun registerLauncher() {
         launcher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-            val expected = privateImportEntry.also { privateImportEntry = null }
-            if (uri != null) importFromUri(uri, expected)
+            if (uri != null) importFromUri(uri)
         }
     }
 
@@ -484,7 +499,7 @@ class PinyinDictionaryFragment : Fragment(), OnItemChangedListener<PinyinDiction
 
     private fun catalogLabel(entry: PinyinDictionaryCatalogEntry): String {
         val staged = PinyinDictManager.stagedCatalogBytes(entry)
-        val label = "${entry.displayName} / ${entry.canonicalName}"
+        val label = "${entry.localizedDisplayName()} / ${entry.canonicalName}"
         return when {
             staged > 0 -> "$label · ${formatBytes(staged)} / " +
                 "${formatBytes(entry.size)} · ${entry.entryCount?.let { formatCount(it) } ?: ""} " +
@@ -516,14 +531,11 @@ class PinyinDictionaryFragment : Fragment(), OnItemChangedListener<PinyinDiction
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         content.addView(links)
         val builder = AlertDialog.Builder(ctx)
-            .setTitle("${entry.displayName}\n${entry.canonicalName}")
+            .setTitle("${entry.localizedDisplayName()}\n${entry.canonicalName}")
             .setView(content)
             .setNegativeButton(android.R.string.cancel, null)
         builder.setPositiveButton(
-            if (allowDownload) {
-                if (entry.privateImportOnly) R.string.import_research_dictionary
-                else R.string.download_dictionary
-            } else android.R.string.ok
+            if (allowDownload) R.string.download_dictionary else android.R.string.ok
         ) { _, _ ->
             if (allowDownload) downloadCatalogEntry(entry)
         }
@@ -547,20 +559,15 @@ class PinyinDictionaryFragment : Fragment(), OnItemChangedListener<PinyinDiction
     }
 
     private fun downloadCatalogEntry(entry: PinyinDictionaryCatalogEntry) {
-        if (entry.privateImportOnly) {
-            privateImportEntry = entry
-            launcher.launch("*/*")
-        } else {
-            // Phase 5D minimal base-revision compatibility gate.
-            if (!PinyinDictionaryCatalog.baseCompatible(BuildConfig.VERSION_NAME)) {
-                AlertDialog.Builder(requireContext())
-                    .setMessage(R.string.dictionary_base_incompatible)
-                    .setPositiveButton(android.R.string.ok, null)
-                    .show()
-                return
-            }
-            showDownloadDialog(entry, startImmediately = true)
+        // Phase 5D minimal base-revision compatibility gate.
+        if (!PinyinDictionaryCatalog.baseCompatible(BuildConfig.VERSION_NAME)) {
+            AlertDialog.Builder(requireContext())
+                .setMessage(R.string.dictionary_base_incompatible)
+                .setPositiveButton(android.R.string.ok, null)
+                .show()
+            return
         }
+        showDownloadDialog(entry, startImmediately = true)
     }
 
     private fun showDownloadDialog(
@@ -580,7 +587,7 @@ class PinyinDictionaryFragment : Fragment(), OnItemChangedListener<PinyinDiction
         content.addView(status)
         content.addView(details)
         val dialog = AlertDialog.Builder(ctx)
-            .setTitle(entry.displayName)
+            .setTitle(entry.localizedDisplayName())
             .setView(content)
             .setNegativeButton(R.string.cancel_download, null)
             .setPositiveButton(R.string.pause_download, null)
@@ -644,7 +651,7 @@ class PinyinDictionaryFragment : Fragment(), OnItemChangedListener<PinyinDiction
             NotificationCompat.Builder(ctx, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_baseline_library_books_24)
                 .setContentTitle(getString(R.string.pinyin_dict))
-                .setContentText("${getString(R.string.downloading)} ${entry.displayName}")
+                .setContentText("${getString(R.string.downloading)} ${entry.localizedDisplayName()}")
                 .setOngoing(true)
                 .setProgress(100, 0, true)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -683,6 +690,12 @@ class PinyinDictionaryFragment : Fragment(), OnItemChangedListener<PinyinDiction
                             downloadState = DownloadState.Verifying
                         }
                     ).getOrThrow()
+                }
+                val wasInstalled = ui.entries.any { it is LibIMEDictionary && it.name == installed.name }
+                if (!wasInstalled && !installed.isEnabled) {
+                    freshlyInstalledIds.add(installed.name)
+                } else {
+                    freshlyInstalledIds.remove(installed.name)
                 }
                 ui.entries.indexOfFirst { it.name == installed.name }.let { index ->
                     if (index >= 0) ui.updateItem(index, installed)
@@ -796,7 +809,7 @@ class PinyinDictionaryFragment : Fragment(), OnItemChangedListener<PinyinDiction
         seconds < 60 -> getString(R.string.download_eta_seconds, seconds)
         else -> getString(R.string.download_eta_minutes, seconds / 60, seconds % 60)
     }
-    private fun importFromUri(uri: Uri, expected: PinyinDictionaryCatalogEntry? = null) {
+    private fun importFromUri(uri: Uri) {
         val ctx = requireContext()
         val cr = ctx.contentResolver
         val nm = ctx.notificationManager
@@ -806,31 +819,6 @@ class PinyinDictionaryFragment : Fragment(), OnItemChangedListener<PinyinDiction
             if (PinyinDictionary.Type.fromFileName(fileName) == null) {
                 ctx.importErrorDialog(R.string.invalid_dict)
                 return@launch
-            }
-            if (expected != null) {
-                if (fileName != expected.fileName) {
-                    ctx.importErrorDialog(R.string.invalid_dict)
-                    return@launch
-                }
-                val valid = withContext(Dispatchers.IO) {
-                    cr.openInputStream(uri)?.use { input ->
-                        val digest = java.security.MessageDigest.getInstance("SHA-256")
-                        val buffer = ByteArray(64 * 1024)
-                        var size = 0L
-                        while (true) {
-                            val count = input.read(buffer)
-                            if (count < 0) break
-                            size += count
-                            digest.update(buffer, 0, count)
-                        }
-                        val hash = digest.digest().joinToString("") { "%02x".format(it) }
-                        size == expected.size && hash == expected.sha256
-                    } ?: false
-                }
-                if (!valid) {
-                    ctx.importErrorDialog(R.string.dictionary_integrity_error)
-                    return@launch
-                }
             }
             val entryName = fileName.substringBeforeLast('.')
             if (ui.entries.any { it.name == entryName }) {
@@ -850,9 +838,6 @@ class PinyinDictionaryFragment : Fragment(), OnItemChangedListener<PinyinDiction
                     val inputStream = cr.openInputStream(uri)!!
                     PinyinDictManager.importFromInputStream(inputStream, fileName).getOrThrow()
                 }
-                // Phase 5D: a research import already passed the catalog size and
-                // SHA-256 gate, so it carries the current catalog version identity.
-                expected?.let { PinyinDictManager.recordCatalogInstall(it) }
                 ui.addItem(item = imported)
             } catch (e: Exception) {
                 ctx.importErrorDialog(e)
@@ -895,18 +880,22 @@ class PinyinDictionaryFragment : Fragment(), OnItemChangedListener<PinyinDiction
 
     override fun onItemAdded(idx: Int, item: PinyinDictionary) {
         val libime = item as? LibIMEDictionary ?: return
-        dustman.addOrUpdate(libime.name, libime.isEnabled)
+        // A fresh disabled catalog install needs no engine reload.
+        if (libime.isEnabled) {
+            dustman.addOrUpdate(libime.name, true)
+        }
         if (detailName == libime.name) showDictionaryDetail(libime)
     }
 
     override fun onItemRemoved(idx: Int, item: PinyinDictionary) {
         val libime = item as? LibIMEDictionary ?: return
         libime.file.delete()
+        freshlyInstalledIds.remove(libime.name)
         dustman.remove(libime.name)
         PinyinDictionaryCatalog.find(libime.name)?.let {
             // Phase 5D: an uninstalled catalog dictionary loses its version identity.
             PinyinDictManager.forgetCatalogRecord(it.id)
-            ui.addItem(item = CatalogPlaceholderDictionary(it.id, it.displayName))
+            ui.addItem(item = CatalogPlaceholderDictionary(it.id, it.localizedDisplayName()))
         }
     }
 
@@ -916,7 +905,14 @@ class PinyinDictionaryFragment : Fragment(), OnItemChangedListener<PinyinDiction
 
     override fun onItemUpdated(idx: Int, old: PinyinDictionary, new: PinyinDictionary) {
         val libime = new as? LibIMEDictionary ?: return
-        dustman.addOrUpdate(libime.name, libime.isEnabled)
+        if (old !is LibIMEDictionary && !libime.isEnabled) {
+            // Fresh catalog install replacing a placeholder lands disabled: no engine reload needed.
+        } else if (old is LibIMEDictionary && old !== new && libime.isEnabled) {
+            // In-place update of an enabled dictionary replaced its bytes on disk.
+            dustman.forceDirty()
+        } else {
+            dustman.addOrUpdate(libime.name, libime.isEnabled)
+        }
         if (old !== new && detailName == libime.name) showDictionaryDetail(libime)
     }
 

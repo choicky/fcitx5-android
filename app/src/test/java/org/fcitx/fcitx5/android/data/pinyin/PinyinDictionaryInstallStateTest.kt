@@ -68,6 +68,33 @@ class PinyinDictionaryInstallStateTest {
     }
 
     @Test
+    fun mismatchedUnrecordedDetectsOnlyUnrecordedFilesWithDifferentSha() {
+        val state = PinyinDictionaryInstallState(root)
+        val matchingBytes = "matching".toByteArray()
+        val expectedIce = entry("rime-ice", "published-ci-bytes".toByteArray())
+        val expectedFrost = entry("rime-frost", matchingBytes)
+        val expectedZhwiki = entry("zhwiki", "zhwiki-bytes".toByteArray())
+
+        // Unrecorded rime-ice with research bytes (enabled) -> mismatched
+        File(root, expectedIce.fileName).writeBytes("research-bytes".toByteArray())
+        // Unrecorded rime-frost with matching bytes -> migrated, not mismatched
+        File(root, expectedFrost.fileName).writeBytes(matchingBytes)
+        // Unrecorded zhwiki with different bytes (disabled) -> mismatched
+        File(root, "${expectedZhwiki.fileName}.disable").writeBytes("old-zhwiki".toByteArray())
+
+        val catalog = listOf(expectedIce, expectedFrost, expectedZhwiki)
+        state.migrate(catalog)
+        val mismatched = state.mismatchedUnrecorded(catalog)
+
+        assertEquals(setOf("rime-ice", "zhwiki"), mismatched)
+        assertEquals(expectedFrost.sha256, state.load()["rime-frost"]?.sha256)
+
+        // Once recorded, a catalog entry is tracked via its install record, not mismatchedUnrecorded.
+        state.record(expectedIce)
+        assertEquals(setOf("zhwiki"), state.mismatchedUnrecorded(catalog))
+    }
+
+    @Test
     fun recoverRenamesStrandedBackupBack() {
         val state = PinyinDictionaryInstallState(root)
         val entry = entry("rime-frost", "dictionary".toByteArray())
@@ -122,12 +149,15 @@ class PinyinDictionaryInstallStateTest {
     private fun entry(id: String, content: ByteArray) = PinyinDictionaryCatalogEntry(
         id = id,
         displayName = id,
+        displayNameZh = id,
+        category = DictionaryCategory.General,
         version = "test",
         url = "https://example.test/$id.dict",
         size = content.size.toLong(),
         sha256 = PinyinDictionaryInstaller.sha256(
             temporaryFolder.newFile("hash-$id-${content.size}").also { it.writeBytes(content) }
         ),
+        noticeSha256 = "0".repeat(64),
         license = "test",
         licenseUrl = "https://example.test/license",
         sourceRepository = "https://example.test/source",

@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: LGPL-2.1-or-later */
 package org.fcitx.fcitx5.android.ui.main.settings
 
+import org.fcitx.fcitx5.android.data.pinyin.DictionaryCategory
 import org.fcitx.fcitx5.android.data.pinyin.DictionaryInstallRecord
 import org.fcitx.fcitx5.android.data.pinyin.PinyinDictionaryCatalog
 import org.fcitx.fcitx5.android.data.pinyin.PinyinDictionaryCatalogEntry
@@ -9,11 +10,12 @@ import org.fcitx.fcitx5.android.data.pinyin.dict.CatalogPlaceholderDictionary
 import org.fcitx.fcitx5.android.data.pinyin.dict.LibIMEDictionary
 import org.fcitx.fcitx5.android.data.pinyin.dict.PinyinDictionary
 import org.fcitx.fcitx5.android.data.pinyin.dict.StaticPinyinDictionary
+import java.util.Locale
 
 /** Ephemeral facts for rendering, never an installation or persistence authority. */
 internal object DictionaryPresentation {
-    enum class Section { Core, Builtin, Catalog, Imported }
-    enum class Acquisition { None, Download, ResearchImport }
+    enum class Section { Core, Builtin, CatalogGeneral, CatalogProperNoun, Imported }
+    enum class Acquisition { None, Download }
     enum class Tap { None, Detail, Select }
 
     data class Row(
@@ -58,12 +60,31 @@ internal object DictionaryPresentation {
         val provenance: String,
     )
 
+    fun generalDictionaryNames(
+        entries: List<PinyinDictionaryCatalogEntry> = PinyinDictionaryCatalog.entries,
+        locale: Locale = Locale.getDefault()
+    ): String {
+        val names = entries
+            .filter { it.category == DictionaryCategory.General }
+            .map { it.localizedDisplayName(locale) }
+        if (names.isEmpty()) return ""
+        if (locale.language.equals("zh", ignoreCase = true)) {
+            return names.joinToString("、")
+        }
+        return when (names.size) {
+            1 -> names[0]
+            else -> "${names.dropLast(1).joinToString(", ")} or ${names.last()}"
+        }
+    }
+
     fun rows(
         entries: List<PinyinDictionary>,
         extBEnabled: Boolean,
-        records: Map<String, DictionaryInstallRecord> = emptyMap()
+        records: Map<String, DictionaryInstallRecord> = emptyMap(),
+        mismatchedIds: Set<String> = emptySet(),
+        locale: Locale = Locale.getDefault()
     ): List<Row> =
-        entries.map { row(it, extBEnabled, records) }.sortedWith(
+        entries.map { row(it, extBEnabled, records, mismatchedIds, locale) }.sortedWith(
             compareBy<Row> { it.section.ordinal }.thenBy {
                 it.catalog?.let { catalog -> PinyinDictionaryCatalog.entries.indexOf(catalog) } ?: 0
             }
@@ -72,7 +93,9 @@ internal object DictionaryPresentation {
     fun row(
         dictionary: PinyinDictionary,
         extBEnabled: Boolean,
-        records: Map<String, DictionaryInstallRecord> = emptyMap()
+        records: Map<String, DictionaryInstallRecord> = emptyMap(),
+        mismatchedIds: Set<String> = emptySet(),
+        locale: Locale = Locale.getDefault()
     ): Row {
         if (dictionary is StaticPinyinDictionary) {
             val base = dictionary.kind == StaticPinyinDictionary.Kind.Base
@@ -91,20 +114,25 @@ internal object DictionaryPresentation {
         val installed = dictionary !is CatalogPlaceholderDictionary
         val libime = dictionary as? LibIMEDictionary
         val record = catalog?.let { records[it.id] }
+        val section = when (catalog?.category) {
+            DictionaryCategory.General -> Section.CatalogGeneral
+            DictionaryCategory.ProperNoun -> Section.CatalogProperNoun
+            null -> Section.Imported
+        }
+        val updateAvailable = installed && catalog != null && (
+            (record != null && record.sha256 != catalog.sha256) ||
+                (record == null && catalog.id in mismatchedIds)
+            )
         return Row(
-            dictionary, if (catalog != null) Section.Catalog else Section.Imported,
-            catalog?.displayName ?: dictionary.name, catalog?.canonicalName,
+            dictionary, section,
+            catalog?.localizedDisplayName(locale) ?: dictionary.name, catalog?.canonicalName,
             catalog, libime?.isEnabled, installed = installed,
             size = if (installed) dictionary.file.length() else catalog?.size,
             entryCount = catalog?.entryCount,
             manageable = catalog != null || libime != null,
             removable = libime != null,
-            acquisition = when {
-                installed || catalog == null -> Acquisition.None
-                catalog.privateImportOnly -> Acquisition.ResearchImport
-                else -> Acquisition.Download
-            },
-            updateAvailable = installed && record != null && record.sha256 != catalog?.sha256,
+            acquisition = if (installed || catalog == null) Acquisition.None else Acquisition.Download,
+            updateAvailable = updateAvailable,
             installedVersion = record?.version,
         )
     }
