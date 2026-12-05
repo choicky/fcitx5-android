@@ -8,14 +8,36 @@ import org.fcitx.fcitx5.android.data.pinyin.dict.BuiltinDictionary
 import org.fcitx.fcitx5.android.data.pinyin.dict.CatalogPlaceholderDictionary
 import org.fcitx.fcitx5.android.data.pinyin.dict.LibIMEDictionary
 import org.fcitx.fcitx5.android.data.pinyin.dict.StaticPinyinDictionary
+import org.junit.After
 import org.junit.Assert.*
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.File
 import java.util.Locale
 
 class DictionaryPresentationTest {
     @get:Rule val folder = TemporaryFolder()
+
+    @Before
+    fun setUp() {
+        PinyinDictionaryCatalog.indexBytesProvider = {
+            val candidates = listOf(
+                File("src/main/assets/${PinyinDictionaryCatalog.INDEX_ASSET_PATH}"),
+                File("app/src/main/assets/${PinyinDictionaryCatalog.INDEX_ASSET_PATH}")
+            )
+            val file = candidates.firstOrNull { it.isFile }
+                ?: error("Bundled index asset not found in ${candidates.map { it.path }}")
+            file.readBytes()
+        }
+    }
+
+    @After
+    fun tearDown() {
+        PinyinDictionaryCatalog.indexBytesProvider = null
+    }
+
     private fun installed(name: String, enabled: Boolean) =
         LibIMEDictionary(folder.newFile("$name.dict${if (enabled) "" else ".disable"}"))
 

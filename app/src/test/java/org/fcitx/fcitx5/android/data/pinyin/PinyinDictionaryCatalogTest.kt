@@ -3,16 +3,28 @@
  */
 package org.fcitx.fcitx5.android.data.pinyin
 
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import java.io.File
 import java.security.MessageDigest
 import java.util.Locale
 
 class PinyinDictionaryCatalogTest {
+
+    @Before
+    fun setUp() {
+        PinyinDictionaryCatalog.indexBytesProvider = { bundledIndexBytes() }
+    }
+
+    @After
+    fun tearDown() {
+        PinyinDictionaryCatalog.indexBytesProvider = null
+    }
 
     private fun bundledIndexBytes(): ByteArray {
         val candidates = listOf(

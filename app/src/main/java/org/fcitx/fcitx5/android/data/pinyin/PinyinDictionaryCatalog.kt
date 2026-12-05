@@ -4,12 +4,12 @@
  */
 package org.fcitx.fcitx5.android.data.pinyin
 
+import androidx.annotation.VisibleForTesting
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.fcitx.fcitx5.android.utils.appContext
 import timber.log.Timber
-import java.io.File
 import java.security.MessageDigest
 import java.util.Locale
 
@@ -126,7 +126,20 @@ internal object PinyinDictionaryCatalog {
     private val SHA256_REGEX = Regex("^[0-9a-f]{64}$")
     private val json = Json { ignoreUnknownKeys = true }
 
-    private val loaded: LoadedDictionaryCatalog by lazy { loadBundled() }
+    @VisibleForTesting
+    internal var indexBytesProvider: (() -> ByteArray?)? = null
+        set(value) {
+            field = value
+            cachedLoaded = null
+        }
+
+    @Volatile
+    private var cachedLoaded: LoadedDictionaryCatalog? = null
+
+    private val loaded: LoadedDictionaryCatalog
+        get() = cachedLoaded ?: synchronized(this) {
+            cachedLoaded ?: loadBundled().also { cachedLoaded = it }
+        }
 
     val minBaseVersion: String
         get() = loaded.minAndroidVersion
@@ -290,24 +303,18 @@ internal object PinyinDictionaryCatalog {
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
     private fun readBundledIndexBytes(logger: (String) -> Unit): ByteArray? {
-        runCatching {
-            appContext.assets.open(INDEX_ASSET_PATH).use { it.readBytes() }
-        }.getOrNull()?.let { return it }
-
-        // JVM unit-test fallback: read the exact same version-controlled asset file.
-        val candidates = listOf(
-            File("src/main/assets/$INDEX_ASSET_PATH"),
-            File("app/src/main/assets/$INDEX_ASSET_PATH"),
-        )
-        for (file in candidates) {
-            if (file.isFile) {
-                return runCatching { file.readBytes() }.getOrElse {
-                    logger("Failed to read dictionary index file ${file.path}: ${it.message}")
-                    null
-                }
+        val provider = indexBytesProvider
+        if (provider != null) {
+            return runCatching { provider() }.getOrElse {
+                logger("Failed to read dictionary index bytes: ${it.message}")
+                null
             }
         }
-        logger("Embedded dictionary index asset '$INDEX_ASSET_PATH' not found")
-        return null
+        return runCatching {
+            appContext.assets.open(INDEX_ASSET_PATH).use { it.readBytes() }
+        }.getOrElse {
+            logger("Embedded dictionary index asset '$INDEX_ASSET_PATH' not readable: ${it.message}")
+            null
+        }
     }
 }
