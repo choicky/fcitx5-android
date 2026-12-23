@@ -2,8 +2,8 @@
 
 这是 `fcitx5-android-fusion-enhanced` 的自构建发布线，包含 fcitx5-chinese-addons 的 **MoQi Auxiliary Filter**（墨奇辅助筛选）。与上游官方构建无隶属关系，请勿当作官方版本。
 
-- fcitx5-android：`v0.1.3-fusion.18`
-- fcitx5-chinese-addons：固定提交 `051c59475a6d74837ac454b5d6be8410da822146`
+- fcitx5-android：`v0.1.3-fusion.19`
+- fcitx5-chinese-addons：固定提交 `36b9610d648e9a201078459eae8bed1b63ba05e6`
 - 墨奇码表：[`gaboolic/moqima-tables`](https://github.com/gaboolic/moqima-tables) @ `6d8ba8f1c57466f358e682baefe11bbd0fe389ab`（MIT），SHA256 `66deab4aaba1285e3c85eb3a364c21bc08db1911b61df8e934f0d006ca7e7923`
 
 ## 安装与升级
@@ -34,14 +34,14 @@
 
 ## 许可
 
-基于 [fcitx5-android](https://github.com/fcitx5-android/fcitx5-android)（LGPL-2.1）构建，对应源代码见上方两个 fork 的相应提交/标签。墨奇码表来自 `gaboolic/moqima-tables`（MIT），许可证文本见 [moqima-tables.LICENSE](https://github.com/choicky/fcitx5-chinese-addons/blob/feature/moqi-filter/third_party/moqima-tables.LICENSE)。英文词库 `english_lexicon.tsv` 与系统中英短语表 `cn_en_phrases.tsv` 是 GPL-3.0-only 的可分离数据文件，源自 Rime Ice/Frost；许可文本见 fcitx5-chinese-addons 的 [data-licenses/english/NOTICE](https://github.com/choicky/fcitx5-chinese-addons/blob/051c59475a6d74837ac454b5d6be8410da822146/data-licenses/english/NOTICE)。
+基于 [fcitx5-android](https://github.com/fcitx5-android/fcitx5-android)（LGPL-2.1）构建，对应源代码见上方两个 fork 的相应提交/标签。墨奇码表来自 `gaboolic/moqima-tables`（MIT），许可证文本见 [moqima-tables.LICENSE](https://github.com/choicky/fcitx5-chinese-addons/blob/feature/moqi-filter/third_party/moqima-tables.LICENSE)。英文词库 `english_lexicon.tsv` 与系统中英短语表 `cn_en_phrases.tsv` 是 GPL-3.0-only 的可分离数据文件，源自 Rime Ice/Frost；许可文本见 fcitx5-chinese-addons 的 [data-licenses/english/NOTICE](https://github.com/choicky/fcitx5-chinese-addons/blob/36b9610d648e9a201078459eae8bed1b63ba05e6/data-licenses/english/NOTICE)。
 
-## 本次更新（v0.1.3-fusion.17 → v0.1.3-fusion.18）
+## 本次更新（v0.1.3-fusion.18 → v0.1.3-fusion.19）
 
-- 第三方拼音词库目录跟进 [`choicky/fusion-dictionaries`](https://github.com/choicky/fusion-dictionaries) 的 `dictionary-v2.0.0`（内嵌 `index.json` v4）。发布与钉点见 [fusion-controller ROADMAP「Shared data」](https://github.com/choicky/fusion-controller/blob/main/docs/ROADMAP.md#shared-engine-pin-set)。
-- 通用词库、专有名词词库的推荐语以及中文署名、改动说明、使用限制均取自发布目录。
-- 目录读取采用更严格的[共享结构与语义校验](https://github.com/choicky/fusion-controller/blob/main/docs/dictionary-manager-plan.md#catalog-index-next-design)。
-- 修正下载时的版本判断。fusion.17 及更早版本正确判定为低于最低要求 `0.1.3.18`。
-- 五份目录词库的内容与上一版一致，已有安装记录的词库不会提示更新。
-- versionCode 222 → 232（arm64-v8a）。
-- 本版本未做真机验收。
+- 中英混输新增 169 个常用英文单词，如 `report`、`project` 和 `chat`。
+- 新增 AI 和 7 个短语：AI模型、AI助手、AI工具、AI技术、AI生成、AI应用、AI编程。
+- 单独输入小写 `ai` 时，AI 紧跟在中文首选及其附带的符号之后。关闭符号候选时，AI 排在第二位。
+- 英文单词还没打完时，部分原有英文候选可能比以前靠后一两位。共享引擎回归测试中的中文首选均未改变。
+- 详见[共享引擎更新记录](https://github.com/choicky/fcitx5-chinese-addons/pull/22)和[共享引擎版本表](https://github.com/choicky/fusion-controller/blob/main/docs/ROADMAP.md#shared-engine-pin-set)。
+- versionCode 232 → 242（arm64-v8a）。
+- 本版本尚未进行真机验收。
