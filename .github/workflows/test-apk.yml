@@ -1,20 +1,8 @@
 name: Test APK
 
-# Builds an installable debug APK of fcitx5-android against
-# choicky/fcitx5-chinese-addons@feature/mixed-input-r4-productization
-# (644205f, the accepted M2+/r4 productized mixed-input implementation,
-# descendant of the MoQi/Auxiliary Filter fusion head dd81e1b), so that the
-# Auxiliary Filter configuration (Disabled / Stroke / MoQi) and the r4 Mixed
-# Input product path can be verified on a real device. The debug build gets
-# its own applicationId suffix, so it can be installed next to the official
-# fcitx5-android build. Only arm64-v8a is built to keep the job short.
-
+# Manual arm64 debug build using the selected revision's addons gitlink
+# and the D064 debug identity. The .debug package installs separately.
 on:
-  push:
-    branches:
-      - moqi-test-apk
-      - phase4-voice-poc
-      - phase5c-dictionary-manager
   workflow_dispatch:
 
 concurrency:
@@ -26,13 +14,6 @@ concurrency:
   group: test-apk-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  # M2+/r4 productized addons (feature/mixed-input-r4-productization). Keeps
-  # the same intentional pattern as the release pin: an explicit detached
-  # commit, not whatever the branch gitlink points at by then. The release
-  # pin in release-apk.yml advances independently.
-  ADDON_COMMIT: 644205f6626011b37a0e1cc7fa789e00020e453d
-
 jobs:
   build_debug_apk:
     runs-on: ubuntu-24.04
@@ -42,17 +23,18 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
-          submodules: recursive
 
-      - name: Check out the pinned M2+/r4 productized addons commit
+      - name: Check out submodules and verify the addons gitlink
         run: |
-          cd lib/fcitx5-chinese-addons/src/main/cpp/fcitx5-chinese-addons
-          git fetch --depth 1 https://github.com/choicky/fcitx5-chinese-addons.git "$ADDON_COMMIT"
-          git checkout --detach "$ADDON_COMMIT"
-          test "$(git rev-parse HEAD)" = "$ADDON_COMMIT"
-          git log --oneline -1
-          grep -q "AuxiliaryFilter" im/pinyin/pinyin.h
-          grep -q "AuxiliaryFilter" test/testpinyin.cpp
+          set -euo pipefail
+          addon=lib/fcitx5-chinese-addons/src/main/cpp/fcitx5-chinese-addons
+          pin=$(git rev-parse "HEAD:$addon")
+          git -c "submodule.$addon.url=https://github.com/choicky/fcitx5-chinese-addons.git" \
+            submodule update --init --recursive
+          test "$(git -C "$addon" rev-parse HEAD)" = "$pin"
+          echo "Verified addons gitlink $pin"
+          grep -q "AuxiliaryFilter" "$addon/im/pinyin/pinyin.h"
+          grep -q "AuxiliaryFilter" "$addon/test/testpinyin.cpp"
 
       - name: Setup Java
         uses: actions/setup-java@v5
@@ -151,7 +133,7 @@ jobs:
 
       - name: Verify the fixed debug APK signature
         env:
-          EXPECTED_DEBUG_CERT_SHA256: 41:70:5B:C9:4F:42:26:FF:FA:E9:60:91:B7:BA:36:F2:C0:55:B6:2A:93:DF:4E:B9:58:9C:A9:96:A3:7C:7A:7E
+          EXPECTED_DEBUG_CERT_SHA256: DC:49:71:82:C5:48:66:34:FD:68:E5:71:B8:78:A3:3E:CE:A6:8B:DA:D2:05:C3:D6:1A:ED:09:B9:83:92:A5:6A
         run: |
           set -euo pipefail
           apk=$(find fcitx5-android-fusion-enhanced-apk -name '*.apk' -print -quit)
@@ -161,7 +143,7 @@ jobs:
           test "$package" = org.fcitx.fcitx5.android.debug
           apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f -print -quit)
           digest=$("$apksigner" verify --print-certs "$apk" |
-            sed -n 's/.*certificate SHA-256 digest: //p' | head -1 |
+            sed -n 's/^Signer #[0-9]* certificate SHA-256 digest: //p' |
             tr -d ':' | tr '[:lower:]' '[:upper:]')
           test "${#digest}" = 64
           cert=$(echo "$digest" | sed 's/../&:/g; s/:$//')
