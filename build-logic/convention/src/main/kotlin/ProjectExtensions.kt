@@ -103,8 +103,17 @@ val Project.signKeyAlias: String?
 val Project.debugSignKeyBase64: String?
     get() = epn("DEBUG_SIGN_KEY_BASE64", "debugSignKeyBase64")
 
+private fun Project.debugSigningFile(env: String, prop: String): File? =
+    epn(env, prop)?.let { path ->
+        File(path).also {
+            require(it.isFile && it.canRead()) { "$env ($prop) must point to a readable file" }
+        }
+    }
+
 val Project.debugSignKeyPwd: String?
-    get() = epn("DEBUG_SIGN_KEY_PWD", "debugSignKeyPwd")
+    get() = debugSigningFile("DEBUG_SIGN_KEY_PWD_FILE", "debugSignKeyPwdFile")
+        ?.readText()?.trimEnd('\r', '\n')
+        ?: epn("DEBUG_SIGN_KEY_PWD", "debugSignKeyPwd")
 
 val Project.debugSignKeyAlias: String?
     get() = epn("DEBUG_SIGN_KEY_ALIAS", "debugSignKeyAlias")
@@ -113,6 +122,7 @@ private var debugSignKeyTempFile: File? = null
 
 @OptIn(ExperimentalEncodingApi::class)
 private fun Project.debugSignKey(): File? {
+    debugSigningFile("DEBUG_SIGN_KEY_FILE", "debugSignKeyFile")?.let { return it }
     debugSignKeyBase64 ?: return null
     if (debugSignKeyTempFile?.exists() == true) return debugSignKeyTempFile
     val buildDir = layout.buildDirectory.asFile.get()

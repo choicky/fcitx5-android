@@ -1,25 +1,23 @@
 name: Release APK
 
-# Builds a signed release APK against the MoQi auxiliary filter branch and
-# publishes it as a GitHub release. Triggered by pushing a version tag.
-#
-# Signing comes from the repo secrets SIGN_KEY_BASE64 / SIGN_KEY_PWD /
-# SIGN_KEY_ALIAS: the build-logic convention plugin turns SIGN_KEY_BASE64 into
-# a keystore file and creates the "release" signing config from it, so no
-# signing code lives in this fork.
-#
-# The release variant carries applicationIdSuffix ".fusionenhanced", so these
-# builds can be installed next to the official Fcitx5 and updated in place.
-
+# Run manually on fusion with an existing release tag. Tag pushes do not build.
+# D063: stage the signed APK as a draft for device acceptance by default.
+# Publish the accepted draft unchanged. A new run would build a different APK.
 on:
-  push:
-    tags:
-      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing v* tag to build
+        required: true
+        type: string
+      draft:
+        description: Stage a draft for device acceptance
+        type: boolean
+        default: true
 
-# Pinned for reproducibility: rebuilding a tag must use exactly this commit of
-# fcitx5-chinese-addons, not whatever the branch points at by then. The commit
-# and the MoQi table hash are recorded in the release notes by this workflow.
 env:
+  RELEASE_TAG: ${{ inputs.tag }}
+  D058_CERT_SHA256: A515B74AC4C3845154E17CADD13D0275BE7001DDCF2B972A4F2F061AFD26890C
   ADDON_COMMIT: 36b9610d648e9a201078459eae8bed1b63ba05e6
 
 permissions:
@@ -30,21 +28,36 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
-      - name: Fetch source code
+      - name: Validate the release tag
+        run: |
+          set -euo pipefail
+          if [[ "$RELEASE_TAG" != v* ]] || ! git check-ref-format "refs/tags/$RELEASE_TAG"; then
+            echo "Expected a valid v* tag" >&2
+            exit 1
+          fi
+
+      - name: Check out the requested tag
         uses: actions/checkout@v7
         with:
+          ref: refs/tags/${{ inputs.tag }}
           fetch-depth: 0
-          submodules: recursive
 
-      - name: Check out the pinned MoQi auxiliary filter commit
+      - name: Verify the tag and addons pin and check out submodules
         run: |
-          cd lib/fcitx5-chinese-addons/src/main/cpp/fcitx5-chinese-addons
-          url=https://github.com/choicky/fcitx5-chinese-addons.git
-          git fetch --depth 1 "$url" "$ADDON_COMMIT"
-          git checkout --detach "$ADDON_COMMIT"
-          test "$(git rev-parse HEAD)" = "$ADDON_COMMIT"
-          echo "addon commit checked out: $(git rev-parse HEAD)"
-          grep -q "AuxiliaryFilter" im/pinyin/pinyin.h
+          set -euo pipefail
+          tagged=$(git rev-parse --verify "refs/tags/$RELEASE_TAG^{commit}")
+          test "$(git rev-parse HEAD)" = "$tagged"
+          addon=lib/fcitx5-chinese-addons/src/main/cpp/fcitx5-chinese-addons
+          pin=$(git rev-parse "HEAD:$addon")
+          if [[ "$pin" != "$ADDON_COMMIT" ]]; then
+            echo "Tag gitlink $pin differs from ADDON_COMMIT $ADDON_COMMIT" >&2
+            exit 1
+          fi
+          git -c "submodule.$addon.url=https://github.com/choicky/fcitx5-chinese-addons.git" \
+            submodule update --init --recursive
+          test "$(git -C "$addon" rev-parse HEAD)" = "$pin"
+          echo "Verified addons gitlink $pin"
+          grep -q "AuxiliaryFilter" "$addon/im/pinyin/pinyin.h"
 
       - name: Setup Java
         uses: actions/setup-java@v5
@@ -124,8 +137,10 @@ jobs:
           print("release APK checks passed")
           PY
 
-      - name: Record the pinned commits and table hash in the release notes
+      - name: Verify the D058 signer and record release provenance
         run: |
+          set -euo pipefail
+          built=$(git rev-parse HEAD)
           addon=$(git -C lib/fcitx5-chinese-addons/src/main/cpp/fcitx5-chinese-addons rev-parse HEAD)
           pin_file=lib/fcitx5-chinese-addons/src/main/cpp/fcitx5-chinese-addons/modules/pinyinhelper/moqima-gb18030.cmake
           table=$(grep -oE '[0-9a-f]{64}' "$pin_file")
@@ -135,15 +150,19 @@ jobs:
           apk_sha256=$(sha256sum "$apk" | cut -d' ' -f1)
           apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f -print -quit)
           test -n "$apksigner"
-          cert=$($apksigner verify --print-certs "$apk" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
-          test -n "$cert"
+          cert=$("$apksigner" verify --print-certs "$apk" |
+            sed -n 's/^Signer #[0-9]* certificate SHA-256 digest: //p' | tr -d ':' | tr '[:lower:]' '[:upper:]')
+          if [[ "$cert" != "$D058_CERT_SHA256" ]]; then
+            echo "Expected the D058 release certificate as the only APK signer" >&2
+            exit 1
+          fi
           {
             echo ""
             echo "## 可追溯性"
             echo ""
             echo "- fcitx5-chinese-addons：\`$addon\`"
             echo "- MoQi 码表 SHA256：\`$table\`"
-            echo "- fcitx5-android：\`$GITHUB_SHA\`（tag \`$GITHUB_REF_NAME\`）"
+            echo "- fcitx5-android：\`$built\`（tag \`$RELEASE_TAG\`）"
             echo "- APK 文件名：\`$apk_name\`"
             echo "- APK SHA256：\`$apk_sha256\`"
             echo "- APK signing certificate SHA-256：\`$cert\`"
@@ -154,11 +173,12 @@ jobs:
 
       - name: Publish GitHub release
         env:
+          DRAFT: ${{ inputs.draft }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="${GITHUB_REF_NAME}"
-          gh release create "$tag" fcitx5-android-fusion-enhanced-release/*.apk \
+          set -euo pipefail
+          gh release create "$RELEASE_TAG" fcitx5-android-fusion-enhanced-release/*.apk \
             --repo "$GITHUB_REPOSITORY" \
-            --title "fcitx5-android-fusion-enhanced $tag" \
+            --title "fcitx5-android-fusion-enhanced $RELEASE_TAG" \
             --notes-file .github/moqi-release-notes.md \
-            --verify-tag
+            --verify-tag --draft="$DRAFT"
