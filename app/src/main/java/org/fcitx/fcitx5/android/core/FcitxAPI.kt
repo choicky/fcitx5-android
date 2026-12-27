@@ -44,6 +44,9 @@ interface FcitxAPI {
 
     suspend fun reloadConfig()
 
+    /** Queue literal picker text after pending engine commits, without applying text filters. */
+    suspend fun commitPanelText(text: String)
+
     suspend fun sendKey(key: String, states: UInt = 0u, code: Int = 0, up: Boolean = false, timestamp: Int = -1)
 
     suspend fun sendKey(c: Char, states: UInt = 0u, code: Int = 0, up: Boolean = false, timestamp: Int = -1)

@@ -122,6 +122,12 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     private var capabilityFlags = CapabilityFlags.DefaultFlags
 
     private val selection = CursorTracker()
+    private val pairedMarks = PairedMarks(selection)
+    private var consumedDeleteDown: Long? = null
+
+    internal fun cancelPairDeletion() {
+        pairedMarks.cancel()
+    }
 
     val currentInputSelection: CursorRange
         get() = selection.latest
@@ -236,13 +242,22 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     private fun handleFcitxEvent(event: FcitxEvent<*>) {
         when (event) {
             is FcitxEvent.CommitStringEvent -> {
-                commitText(event.data.text, event.data.cursor)
+                val ic = currentInputConnection
+                if (ic != null && pairedMarks.commit(ic, event.data, composing)) {
+                    resetComposingState()
+                } else {
+                    commitText(event.data.text, event.data.cursor)
+                }
             }
             is FcitxEvent.KeyEvent -> event.data.let event@{
                 if (it.states.virtual) {
                     // KeyEvent from virtual keyboard
                     when (it.sym.sym) {
-                        FcitxKeyMapping.FcitxKey_BackSpace -> handleBackspaceKey()
+                        FcitxKeyMapping.FcitxKey_BackSpace -> {
+                            if (!pairedMarks.backspace(currentInputConnection, it.keySerial)) {
+                                handleBackspaceKey()
+                            }
+                        }
                         FcitxKeyMapping.FcitxKey_Return -> handleReturnKey()
                         FcitxKeyMapping.FcitxKey_Left -> handleArrowKey(KeyEvent.KEYCODE_DPAD_LEFT)
                         FcitxKeyMapping.FcitxKey_Right -> handleArrowKey(KeyEvent.KEYCODE_DPAD_RIGHT)
@@ -256,6 +271,22 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
                     // KeyEvent from physical keyboard (or input method engine forwardKey)
                     // use cached event if available
                     cachedKeyEvents.remove(it.timestamp)?.let { keyEvent ->
+                        if (keyEvent.keyCode == KeyEvent.KEYCODE_DEL) {
+                            if (it.up) {
+                                if (consumedDeleteDown == keyEvent.downTime) {
+                                    consumedDeleteDown = null
+                                    return@event
+                                }
+                            } else {
+                                consumedDeleteDown = null
+                                if (keyEvent.hasNoModifiers() && keyEvent.repeatCount == 0 &&
+                                    pairedMarks.backspace(currentInputConnection, it.keySerial)
+                                ) {
+                                    consumedDeleteDown = keyEvent.downTime
+                                    return@event
+                                }
+                            }
+                        }
                         /**
                          * intercept the KeyEvent which would cause the default [android.text.method.QwertyKeyListener]
                          * to show a Gingerbread-style CharacterPickerDialog
@@ -315,6 +346,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
                 handleDeleteSurrounding(before, after)
             }
             is FcitxEvent.IMChangeEvent -> {
+                pairedMarks.cancel()
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                     val im = event.data.uniqueName
                     val subtype = SubtypeManager.subtypeOf(im) ?: return
@@ -342,6 +374,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     }
 
     private fun handleDeleteSurrounding(before: Int, after: Int) {
+        pairedMarks.cancel()
         val ic = currentInputConnection ?: return
         if (before > 0) {
             selection.predictOffset(-before)
@@ -425,6 +458,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     }
 
     fun commitText(text: String, cursor: Int = -1) {
+        pairedMarks.cancel()
         val ic = currentInputConnection ?: return
         // when composing text equals commit content, finish composing text as-is
         if (composing.isNotEmpty() && composingText.toString() == text) {
@@ -500,6 +534,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     }
 
     fun deleteSelection() {
+        pairedMarks.cancel()
         val lastSelection = selection.latest
         if (lastSelection.isEmpty()) return
         selection.predict(lastSelection.start)
@@ -512,6 +547,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         ctrl: Boolean = false,
         shift: Boolean = false
     ) {
+        pairedMarks.cancel()
         var metaState = 0
         if (alt) metaState = KeyEvent.META_ALT_ON or KeyEvent.META_ALT_LEFT_ON
         if (ctrl) metaState = metaState or KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON
@@ -528,6 +564,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     }
 
     fun applySelectionOffset(offsetStart: Int, offsetEnd: Int = 0) {
+        pairedMarks.cancel()
         val lastSelection = selection.latest
         currentInputConnection?.also {
             val start = max(lastSelection.start + offsetStart, 0)
@@ -652,6 +689,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
             }
             return true
         }
+        if (event.action == KeyEvent.ACTION_DOWN) pairedMarks.cancel()
         Timber.d("Skipped KeyEvent: $event")
         return false
     }
@@ -679,6 +717,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     // it's needed because editors still use it even on API 36
     @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
     override fun onViewClicked(focusChanged: Boolean) {
+        pairedMarks.cancel()
         super.onViewClicked(focusChanged)
         inputDeviceMgr.evaluateOnViewClicked(this)
     }
@@ -743,10 +782,12 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     }
 
     override fun onStartInput(attribute: EditorInfo, restarting: Boolean) {
+        pairedMarks.cancel()
         // update selection as soon as possible
         // sometimes when restarting input, onUpdateSelection happens before onStartInput, and
         // initialSel{Start,End} is outdated. but it's the client app's responsibility to send
         // right cursor position, try to workaround this would simply introduce more bugs.
+        consumedDeleteDown = null
         selection.resetTo(attribute.initialSelStart, attribute.initialSelEnd)
         resetComposingState()
         val flags = CapabilityFlags.fromEditorInfo(attribute)
@@ -890,6 +931,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
             return // do nothing if prediction matches
         } else {
             // cursor update can't match any prediction: it's treated as a user input
+            pairedMarks.cancel()
             selection.resetTo(newSelStart, newSelEnd)
         }
         // skip selection range update, we only care about selection cursor (zero width) here
@@ -938,6 +980,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     // because of https://android.googlesource.com/platform/frameworks/base.git/+/refs/tags/android-11.0.0_r45/core/java/android/view/inputmethod/BaseInputConnection.java#851
     // it's not possible to set cursor inside composing text
     private fun updateComposingText(text: FormattedText) {
+        if (text.isNotEmpty()) pairedMarks.cancel()
         val ic = currentInputConnection ?: return
         val lastSelection = selection.latest
         ic.beginBatchEdit()
@@ -1066,6 +1109,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
+        pairedMarks.cancel()
         Timber.d("onFinishInputView: finishingInput=$finishingInput")
         decorLocationUpdated = false
         inputDeviceMgr.onFinishInputView()
@@ -1084,6 +1128,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     }
 
     override fun onFinishInput() {
+        pairedMarks.cancel()
         Timber.d("onFinishInput")
         postFcitxJob {
             focus(false)
@@ -1092,6 +1137,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     }
 
     override fun onUnbindInput() {
+        pairedMarks.cancel()
         cachedKeyEvents.evictAll()
         cachedKeyEventIndex = 0
         cursorUpdateIndex = 0
