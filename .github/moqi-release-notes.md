@@ -2,8 +2,8 @@
 
 这是 `fcitx5-android-fusion-enhanced` 的自构建发布线，包含 fcitx5-chinese-addons 的 **MoQi Auxiliary Filter**（墨奇辅助筛选）。与上游官方构建无隶属关系，请勿当作官方版本。
 
-- fcitx5-android：`v0.1.3-fusion.20`
-- fcitx5-chinese-addons：固定提交 `20affd11d0ad38848947dfd6b709a99e87dd617d`
+- fcitx5-android：`v0.1.3-fusion.21`
+- fcitx5-chinese-addons：固定提交 `06d2b11d076806cf3f61f9ad2741c4b4c1285c57`
 - 墨奇码表：[`gaboolic/moqima-tables`](https://github.com/gaboolic/moqima-tables) @ `6d8ba8f1c57466f358e682baefe11bbd0fe389ab`（MIT），SHA256 `66deab4aaba1285e3c85eb3a364c21bc08db1911b61df8e934f0d006ca7e7923`
 
 ## 安装与升级
@@ -34,13 +34,12 @@
 
 ## 许可
 
-基于 [fcitx5-android](https://github.com/fcitx5-android/fcitx5-android)（LGPL-2.1）构建，对应源代码见上方两个 fork 的相应提交/标签。墨奇码表来自 `gaboolic/moqima-tables`（MIT），许可证文本见 [moqima-tables.LICENSE](https://github.com/choicky/fcitx5-chinese-addons/blob/20affd11d0ad38848947dfd6b709a99e87dd617d/third_party/moqima-tables.LICENSE)。英文词库 `english_lexicon.tsv` 与系统中英短语表 `cn_en_phrases.tsv` 是 GPL-3.0-only 的可分离数据文件，源自 Rime Ice/Frost；许可文本见 fcitx5-chinese-addons 的 [data-licenses/english/NOTICE](https://github.com/choicky/fcitx5-chinese-addons/blob/20affd11d0ad38848947dfd6b709a99e87dd617d/data-licenses/english/NOTICE)。
+基于 [fcitx5-android](https://github.com/fcitx5-android/fcitx5-android)（LGPL-2.1）构建，对应源代码见上方两个 fork 的相应提交/标签。墨奇码表来自 `gaboolic/moqima-tables`（MIT），许可证文本见 [moqima-tables.LICENSE](https://github.com/choicky/fcitx5-chinese-addons/blob/06d2b11d076806cf3f61f9ad2741c4b4c1285c57/third_party/moqima-tables.LICENSE)。英文词库 `english_lexicon.tsv` 与系统中英短语表 `cn_en_phrases.tsv` 是 GPL-3.0-only 的可分离数据文件，源自 Rime Ice/Frost；许可文本见 fcitx5-chinese-addons 的 [data-licenses/english/NOTICE](https://github.com/choicky/fcitx5-chinese-addons/blob/06d2b11d076806cf3f61f9ad2741c4b4c1285c57/data-licenses/english/NOTICE)。
 
-## 本次更新（v0.1.3-fusion.19 → v0.1.3-fusion.20）
+## 本次更新（v0.1.3-fusion.20 → v0.1.3-fusion.21）
 
-- 候选的第一排（按「每页候选数」计算，默认 7 个）最多出现一个表情，其余表情从第二排开始。普通词的先后顺序不变。
-- 看起来相同的表情只出现一次，例如「电话」后面只显示一个电话表情。箭头等文字符号仍保留两种写法。
-- 候选总数不足一排时，多出的表情会排在末尾。
-- 详见[共享引擎更新记录](https://github.com/choicky/fcitx5-chinese-addons/pull/23)和[共享引擎版本表](https://github.com/choicky/fusion-controller/blob/main/docs/ROADMAP.md#shared-engine-pin-set)。
-- versionCode 242 → 252（arm64-v8a）。
+- 数字后面的冒号保持半角，例如 `2:10`。从符号面板选的冒号按所选的上屏。
+- 数字后打出的半角冒号，按一次退格会变成中文冒号，与句号、逗号一致。
+- 详见[共享引擎更新记录](https://github.com/choicky/fcitx5-chinese-addons/pull/24)和[共享引擎版本表](https://github.com/choicky/fusion-controller/blob/main/docs/ROADMAP.md#shared-engine-pin-set)。
+- versionCode 252 → 262（arm64-v8a）。
 - 本版本尚未进行真机验收。
