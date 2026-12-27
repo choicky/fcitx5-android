@@ -2,8 +2,8 @@
 
 这是 `fcitx5-android-fusion-enhanced` 的自构建发布线，包含 fcitx5-chinese-addons 的 **MoQi Auxiliary Filter**（墨奇辅助筛选）。与上游官方构建无隶属关系，请勿当作官方版本。
 
-- fcitx5-android：`v0.1.3-fusion.21`
-- fcitx5-chinese-addons：固定提交 `06d2b11d076806cf3f61f9ad2741c4b4c1285c57`
+- fcitx5-android：`v0.1.3-fusion.22`
+- fcitx5-chinese-addons：固定提交 `08ff491454b0ff88d2112a461170b0ed455a658d`
 - 墨奇码表：[`gaboolic/moqima-tables`](https://github.com/gaboolic/moqima-tables) @ `6d8ba8f1c57466f358e682baefe11bbd0fe389ab`（MIT），SHA256 `66deab4aaba1285e3c85eb3a364c21bc08db1911b61df8e934f0d006ca7e7923`
 
 ## 安装与升级
@@ -34,12 +34,15 @@
 
 ## 许可
 
-基于 [fcitx5-android](https://github.com/fcitx5-android/fcitx5-android)（LGPL-2.1）构建，对应源代码见上方两个 fork 的相应提交/标签。墨奇码表来自 `gaboolic/moqima-tables`（MIT），许可证文本见 [moqima-tables.LICENSE](https://github.com/choicky/fcitx5-chinese-addons/blob/06d2b11d076806cf3f61f9ad2741c4b4c1285c57/third_party/moqima-tables.LICENSE)。英文词库 `english_lexicon.tsv` 与系统中英短语表 `cn_en_phrases.tsv` 是 GPL-3.0-only 的可分离数据文件，源自 Rime Ice/Frost；许可文本见 fcitx5-chinese-addons 的 [data-licenses/english/NOTICE](https://github.com/choicky/fcitx5-chinese-addons/blob/06d2b11d076806cf3f61f9ad2741c4b4c1285c57/data-licenses/english/NOTICE)。
+基于 [fcitx5-android](https://github.com/fcitx5-android/fcitx5-android)（LGPL-2.1）构建，对应源代码见上方两个 fork 的相应提交/标签。墨奇码表来自 `gaboolic/moqima-tables`（MIT），许可证文本见 [moqima-tables.LICENSE](https://github.com/choicky/fcitx5-chinese-addons/blob/08ff491454b0ff88d2112a461170b0ed455a658d/third_party/moqima-tables.LICENSE)。英文词库 `english_lexicon.tsv` 与系统中英短语表 `cn_en_phrases.tsv` 是 GPL-3.0-only 的可分离数据文件，源自 Rime Ice/Frost；许可文本见 fcitx5-chinese-addons 的 [data-licenses/english/NOTICE](https://github.com/choicky/fcitx5-chinese-addons/blob/08ff491454b0ff88d2112a461170b0ed455a658d/data-licenses/english/NOTICE)。
 
-## 本次更新（v0.1.3-fusion.20 → v0.1.3-fusion.21）
+## 本次更新（v0.1.3-fusion.21 → v0.1.3-fusion.22）
 
-- 数字后面的冒号保持半角，例如 `2:10`。从符号面板选的冒号按所选的上屏。
-- 数字后打出的半角冒号，按一次退格会变成中文冒号，与句号、逗号一致。
-- 详见[共享引擎更新记录](https://github.com/choicky/fcitx5-chinese-addons/pull/24)和[共享引擎版本表](https://github.com/choicky/fusion-controller/blob/main/docs/ROADMAP.md#shared-engine-pin-set)。
-- versionCode 252 → 262（arm64-v8a）。
+- 中文状态下输入左引号、左括号或左书名号等全角符号时，自动补上右边的符号，光标停在中间。从候选或符号面板选的也一样。
+- 光标右边已经是同一个右符号时，再输入它只会移到它后面，不会重复输入。
+- 刚输入一对符号后马上按退格，两个符号一起删除。
+- 半角的 `()`、`[]`、`{}`、`<>`、`""` 不会自动成对。
+- 这项功能默认打开，从旧版升级后通常也会打开。可在「附加组件 → 标点 → 同时输入成对标点 (例如引号)」中关闭。
+- 详见[共享引擎更新记录](https://github.com/choicky/fcitx5-chinese-addons/pull/27)和[共享引擎版本表](https://github.com/choicky/fusion-controller/blob/main/docs/ROADMAP.md#shared-engine-pin-set)。
+- versionCode 262 → 272（arm64-v8a）。
 - 本版本尚未进行真机验收。
