@@ -43,7 +43,13 @@ sealed class FcitxEvent<T>(open val data: T) {
 
         override val eventType = EventType.Commit
 
-        data class Data(val text: String, val cursor: Int)
+        data class Data(
+            val text: String,
+            val cursor: Int,
+            val passOver: String,
+            val paired: Boolean,
+            val keySerial: Int
+        )
     }
 
     data class ClientPreeditEvent(override val data: FormattedText) :
@@ -111,7 +117,8 @@ sealed class FcitxEvent<T>(open val data: T) {
             val states: KeyStates,
             val unicode: Int,
             val up: Boolean,
-            val timestamp: Int
+            val timestamp: Int,
+            val keySerial: Int
         )
     }
 
@@ -270,7 +277,7 @@ sealed class FcitxEvent<T>(open val data: T) {
         private val Types = EventType.entries.toTypedArray()
 
         @Suppress("UNCHECKED_CAST")
-        fun create(type: Int, params: Array<Any>) =
+        fun create(type: Int, params: Array<Any>, keySerial: Int) =
             when (Types[type]) {
                 EventType.Candidate -> CandidateListEvent(
                     CandidateListEvent.Data(
@@ -281,7 +288,10 @@ sealed class FcitxEvent<T>(open val data: T) {
                 EventType.Commit -> CommitStringEvent(
                     CommitStringEvent.Data(
                         params[0] as String,
-                        params[1] as Int
+                        params[1] as Int,
+                        params[2] as String,
+                        params[3] as Boolean,
+                        keySerial
                     )
                 )
                 EventType.ClientPreedit -> ClientPreeditEvent(params[0] as FormattedText)
@@ -300,7 +310,8 @@ sealed class FcitxEvent<T>(open val data: T) {
                         KeyStates.of(params[1] as Int),
                         params[2] as Int,
                         params[3] as Boolean,
-                        params[4] as Int
+                        params[4] as Int,
+                        keySerial
                     )
                 )
                 EventType.Change -> IMChangeEvent(params[0] as InputMethodEntry)

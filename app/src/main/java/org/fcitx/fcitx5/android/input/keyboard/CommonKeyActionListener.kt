@@ -94,6 +94,9 @@ class CommonKeyActionListener :
         KeyActionListener { action, _ ->
             // any other key interrupts voice input; a held Space ends it through its release
             if (action !is SpaceLongPressReleaseAction) voiceInput.cancel()
+            if (action !is SymAction && action !is FcitxKeyAction && action !is CommitAction) {
+                service.cancelPairDeletion()
+            }
             when (action) {
                 is FcitxKeyAction -> service.postFcitxJob {
                     sendKey(action.act, action.states.states, action.code)
@@ -103,7 +106,7 @@ class CommonKeyActionListener :
                 }
                 is CommitAction -> service.postFcitxJob {
                     commitAndReset()
-                    service.lifecycleScope.launch { service.commitText(action.text) }
+                    commitPanelText(action.text)
                 }
                 is QuickPhraseAction -> service.postFcitxJob {
                     commitAndReset()

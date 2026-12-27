@@ -27,8 +27,10 @@
 #include <fcitx-utils/eventdispatcher.h>
 #include <fcitx-utils/standardpath.h>
 #include <fcitx-utils/stringutils.h>
+#include <fcitx-utils/utf8.h>
 #include <fcitx-config/iniparser.h>
 
+#include <punctuation_public.h>
 #include <quickphrase_public.h>
 #include <unicode_public.h>
 #include <clipboard_public.h>
@@ -109,6 +111,14 @@ public:
                 p_instance->reloadAddonConfig(name);
             }
         }
+    }
+
+    fcitx::AddonInstance *chinesePunctuation() {
+        if (!isRunning()) return nullptr;
+        auto *ic = p_frontend->call<fcitx::IAndroidFrontend::activeInputContext>();
+        auto *entry = ic ? p_instance->inputMethodEntry(ic) : nullptr;
+        if (!entry || !entry->languageCode().starts_with("zh")) return nullptr;
+        return p_instance->addonManager().addon("punctuation");
     }
 
     void sendKey(fcitx::Key key, bool up, int timestamp) {
@@ -607,9 +617,21 @@ Java_org_fcitx_fcitx5_android_core_Fcitx_startupFcitx(
     auto commitStringCallback = [](const std::string &str, const int cursor) {
         auto env = GlobalRef->AttachEnv();
         auto stringCursor = JRef(env, env->NewObject(GlobalRef->Integer, GlobalRef->IntegerInit, cursor));
-        auto vararg = JRef<jobjectArray>(env, env->NewObjectArray(2, GlobalRef->Object, nullptr));
+        std::string passOver;
+        bool paired = false;
+        if (auto *punc = Fcitx::Instance().chinesePunctuation()) {
+            passOver = punc->call<fcitx::IPunctuation::passOverMark>(str);
+            if (cursor == 1 && fcitx::utf8::length(str) == 2) {
+                auto split = fcitx::utf8::ncharByteLength(str.begin(), 1);
+                paired = punc->call<fcitx::IPunctuation::closingMark>(str.substr(0, split)) == str.substr(split);
+            }
+        }
+        auto vararg = JRef<jobjectArray>(env, env->NewObjectArray(4, GlobalRef->Object, nullptr));
+        auto isPair = JRef(env, env->NewObject(GlobalRef->Boolean, GlobalRef->BooleanInit, paired));
         env->SetObjectArrayElement(vararg, 0, JString(env, str));
         env->SetObjectArrayElement(vararg, 1, stringCursor);
+        env->SetObjectArrayElement(vararg, 2, JString(env, passOver));
+        env->SetObjectArrayElement(vararg, 3, isPair);
         env->CallStaticVoidMethod(GlobalRef->Fcitx, GlobalRef->HandleFcitxEvent, 1, *vararg);
     };
     auto preeditCallback = [](const fcitx::Text &clientPreedit) {
@@ -761,6 +783,19 @@ JNIEXPORT void JNICALL
 Java_org_fcitx_fcitx5_android_core_Fcitx_reloadFcitxConfig(JNIEnv *env, jclass clazz) {
     RETURN_IF_NOT_RUNNING
     Fcitx::Instance().reloadConfig();
+}
+
+// Panel text must bypass commit filters. Query only the punctuation policy.
+extern "C"
+JNIEXPORT jstring JNICALL
+Java_org_fcitx_fcitx5_android_core_Fcitx_queryMark(JNIEnv *env, jclass clazz, jstring text, jboolean opening) {
+    RETURN_VALUE_IF_NOT_RUNNING(nullptr)
+    auto *punc = Fcitx::Instance().chinesePunctuation();
+    if (!punc) return nullptr;
+    const std::string mark = CString(env, text);
+    auto result = opening ? punc->call<fcitx::IPunctuation::closingMark>(mark)
+                          : punc->call<fcitx::IPunctuation::passOverMark>(mark);
+    return env->NewStringUTF(result.c_str());
 }
 
 extern "C"

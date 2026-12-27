@@ -78,6 +78,18 @@ class Fcitx(private val context: Context) : FcitxAPI, FcitxLifecycleOwner {
     override suspend fun save() = withFcitxContext { saveFcitxState() }
     override suspend fun reloadConfig() = withFcitxContext { reloadFcitxConfig() }
 
+    override suspend fun commitPanelText(text: String) = withFcitxContext {
+        dispatchEvent(FcitxEvent.CommitStringEvent(panelCommit(text, keySerial, ::queryMark)))
+    }
+
+    // Count even keys consumed by the engine. Snapshot on the engine thread
+    // so delayed delivery to the service cannot reorder a pair and Backspace.
+    private suspend inline fun sendKeyEvent(up: Boolean, crossinline send: () -> Unit) =
+        withFcitxContext {
+            if (!up) keySerial++
+            send()
+        }
+
     override suspend fun sendKey(
         key: String,
         states: UInt,
@@ -85,13 +97,13 @@ class Fcitx(private val context: Context) : FcitxAPI, FcitxLifecycleOwner {
         up: Boolean,
         timestamp: Int
     ) =
-        withFcitxContext { sendKeyToFcitxString(key, states.toInt(), code, up, timestamp) }
+        sendKeyEvent(up) { sendKeyToFcitxString(key, states.toInt(), code, up, timestamp) }
 
     override suspend fun sendKey(c: Char, states: UInt, code: Int, up: Boolean, timestamp: Int) =
-        withFcitxContext { sendKeyToFcitxChar(c, states.toInt(), code, up, timestamp) }
+        sendKeyEvent(up) { sendKeyToFcitxChar(c, states.toInt(), code, up, timestamp) }
 
     override suspend fun sendKey(sym: Int, states: UInt, code: Int, up: Boolean, timestamp: Int) =
-        withFcitxContext { sendKeySymToFcitx(sym, states.toInt(), code, up, timestamp) }
+        sendKeyEvent(up) { sendKeySymToFcitx(sym, states.toInt(), code, up, timestamp) }
 
     override suspend fun sendKey(
         sym: KeySym,
@@ -100,7 +112,7 @@ class Fcitx(private val context: Context) : FcitxAPI, FcitxLifecycleOwner {
         up: Boolean,
         timestamp: Int
     ) =
-        withFcitxContext { sendKeySymToFcitx(sym.sym, states.toInt(), code, up, timestamp) }
+        sendKeyEvent(up) { sendKeySymToFcitx(sym.sym, states.toInt(), code, up, timestamp) }
 
     override suspend fun select(idx: Int): Boolean = withFcitxContext { selectCandidate(idx) }
     override suspend fun isEmpty(): Boolean = withFcitxContext { isInputPanelEmpty() }
@@ -218,6 +230,8 @@ class Fcitx(private val context: Context) : FcitxAPI, FcitxLifecycleOwner {
             }
         }
 
+        private var keySerial = 0
+
         private val eventFlow_ =
             MutableSharedFlow<FcitxEvent<*>>(
                 extraBufferCapacity = 15,
@@ -256,6 +270,9 @@ class Fcitx(private val context: Context) : FcitxAPI, FcitxLifecycleOwner {
 
         @JvmStatic
         external fun reloadFcitxConfig()
+
+        @JvmStatic
+        private external fun queryMark(text: String, opening: Boolean): String?
 
         @JvmStatic
         external fun sendKeyToFcitxString(
@@ -395,8 +412,12 @@ class Fcitx(private val context: Context) : FcitxAPI, FcitxLifecycleOwner {
         @Suppress("unused")
         @JvmStatic
         fun handleFcitxEvent(type: Int, params: Array<Any>) {
-            val event = FcitxEvent.create(type, params)
+            val event = FcitxEvent.create(type, params, keySerial)
             Timber.d("Handling $event")
+            dispatchEvent(event)
+        }
+
+        private fun dispatchEvent(event: FcitxEvent<*>) {
             fcitxEventHandlers.forEach { it.invoke(event) }
             eventFlow_.tryEmit(event)
         }
