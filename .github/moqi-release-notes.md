@@ -2,7 +2,7 @@
 
 这是 `fcitx5-android-fusion-enhanced` 的自构建发布线，包含 fcitx5-chinese-addons 的 **MoQi Auxiliary Filter**（墨奇辅助筛选）。与上游官方构建无隶属关系，请勿当作官方版本。
 
-- fcitx5-android：`v0.1.3-fusion.22`
+- fcitx5-android：`v0.1.3-fusion.23`
 - fcitx5-chinese-addons：固定提交 `08ff491454b0ff88d2112a461170b0ed455a658d`
 - 墨奇码表：[`gaboolic/moqima-tables`](https://github.com/gaboolic/moqima-tables) @ `6d8ba8f1c57466f358e682baefe11bbd0fe389ab`（MIT），SHA256 `66deab4aaba1285e3c85eb3a364c21bc08db1911b61df8e934f0d006ca7e7923`
 
@@ -35,15 +35,13 @@
 
 ## 许可
 
-基于 [fcitx5-android](https://github.com/fcitx5-android/fcitx5-android)构建。项目自有源码沿用 LGPL-2.1-or-later。由于应用内链接了 tinyasr，APK 整体按 GPL 第 3 版分发。对应源码见本发布标签、上方的 addons 提交、标签内的 `lib/tinyasr/revision` 和 `lib/tinyasr/build.sh`，以及随发布附带的 tinyasr 源码压缩包。词库、模型等独立数据各自沿用原许可证。墨奇码表来自 `gaboolic/moqima-tables`（MIT），许可证文本见 [moqima-tables.LICENSE](https://github.com/choicky/fcitx5-chinese-addons/blob/08ff491454b0ff88d2112a461170b0ed455a658d/third_party/moqima-tables.LICENSE)。英文词库 `english_lexicon.tsv` 与系统中英短语表 `cn_en_phrases.tsv` 是 GPL-3.0-only 的可分离数据文件，源自 Rime Ice/Frost；许可文本见 fcitx5-chinese-addons 的 [data-licenses/english/NOTICE](https://github.com/choicky/fcitx5-chinese-addons/blob/08ff491454b0ff88d2112a461170b0ed455a658d/data-licenses/english/NOTICE)。
+基于 [fcitx5-android](https://github.com/fcitx5-android/fcitx5-android) 构建。项目自有源码沿用 LGPL-2.1-or-later。由于应用内链接了 tinyasr，APK 整体按 GPL 第 3 版分发。对应源码见本发布标签、上方的 addons 提交、标签内的 `lib/tinyasr/revision` 和 `lib/tinyasr/build.sh`，以及随发布附带的 tinyasr 源码压缩包。词库、模型等独立数据各自沿用原许可证。墨奇码表来自 `gaboolic/moqima-tables`（MIT），许可证文本见 [moqima-tables.LICENSE](https://github.com/choicky/fcitx5-chinese-addons/blob/08ff491454b0ff88d2112a461170b0ed455a658d/third_party/moqima-tables.LICENSE)。英文词库 `english_lexicon.tsv` 与系统中英短语表 `cn_en_phrases.tsv` 是 GPL-3.0-only 的可分离数据文件，源自 Rime Ice/Frost；许可文本见 fcitx5-chinese-addons 的 [data-licenses/english/NOTICE](https://github.com/choicky/fcitx5-chinese-addons/blob/08ff491454b0ff88d2112a461170b0ed455a658d/data-licenses/english/NOTICE)。
 
-## 本次更新（v0.1.3-fusion.21 → v0.1.3-fusion.22）
+## 本次更新（v0.1.3-fusion.22 → v0.1.3-fusion.23）
 
-- 中文状态下输入左引号、左括号或左书名号等全角符号时，自动补上右边的符号，光标停在中间。从候选或符号面板选的也一样。
-- 光标右边已经是同一个右符号时，再输入它只会移到它后面，不会重复输入。
-- 刚输入一对符号后马上按退格，两个符号一起删除。
-- 半角的 `()`、`[]`、`{}`、`<>`、`""` 不会自动成对。
-- 这项功能默认打开，从旧版升级后通常也会打开。可在「附加组件 → 标点 → 同时输入成对标点 (例如引号)」中关闭。
-- 详见[共享引擎更新记录](https://github.com/choicky/fcitx5-chinese-addons/pull/27)和[共享引擎版本表](https://github.com/choicky/fusion-controller/blob/main/docs/ROADMAP.md#shared-engine-pin-set)。
-- versionCode 262 → 272（arm64-v8a）。
-- 本版本尚未进行真机验收。
+- 修复 X-ASR 离线一次说话超过约 40 秒就识别失败的问题。长语音会在停顿处自动分段识别，再拼成一段文字上屏，一次最长 180 秒。
+- 新增本地语音模型「tinyasr 中文 INT4」：下载约 39 MB，带标点，识别只在手机上进行。请在语音设置中下载、启用并选择它。仅支持 arm64-v8a。
+- **许可变化：** 由于应用内链接了 tinyasr，从本版起 APK 整体按 GPL 第 3 版分发。项目自有源码仍为 LGPL-2.1-or-later。
+- 共享引擎版本不变，见[共享引擎版本表](https://github.com/choicky/fusion-controller/blob/main/docs/ROADMAP.md#shared-engine-pin-set)。
+- versionCode 272 → 282（arm64-v8a）。
+- 以上语音改动已于 2026-12-29 由所有者在[测试版](https://github.com/choicky/fcitx5-android/releases/tag/test-voice-tinyasr-b3f37cfb)上完成真机验收，结果通过。正式签名的 APK 尚未进行真机验收。
