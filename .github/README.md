@@ -13,7 +13,7 @@
 - **语音输入**：点麦克风或长按空格说话。可以用本地模型、豆包、阿里云千问、腾讯云、自建服务器，或手机系统自带的语音识别。
 - **中英文混合输入**：不用切换到英文，拼音和英文可以连着打。例如全拼输入 `woxiangmaiiphone`，候选里就有“我想买iPhone”。
 - **词库管理**：直接下载雾凇、白霜、万象、中文维基等第三方词库，也可以导入自己的词库（`.dict`、`.txt` 或搜狗 `.scel`）。每个词库都能单独启用、停用或删除，下载的词库还能更新。
-- **学过的词**：拼音和双拼设置里共用同一份词表。用汉字或拼音查找，点按改读音，长按多选删除。也可以添加词或导出全部词。修改立即生效。
+- **学过的词**：从设置首页、拼音或双拼设置进入「词库与短语」→「学过的词」，查看共用的词表。用汉字或拼音查找，点按改读音，长按多选删除。也可以添加词或导出全部词。修改立即生效。
 - **墨奇辅助码筛选**：同音字太多时，按筛选键再输入一两位墨奇码，就能缩小候选范围。也可以改用笔画筛选，或者关闭。
 - **可编辑的工具栏**：自己决定放哪些按钮、怎么排列，包括语音、表情、快捷短语、剪贴板、文本编辑、撤销和重做。
 
@@ -104,7 +104,7 @@ A Chinese input method for Android based on [fcitx5-android](https://github.com/
 - **Voice input.** Tap the microphone or hold the space bar and speak. Use on-device models, Doubao, Alibaba Cloud Qwen, Tencent Cloud, your own server or the phone's own speech recognition.
 - **Mixed Chinese–English typing.** Type Pinyin and English together without switching modes. In full Pinyin, `woxiangmaiiphone` offers 我想买iPhone as a candidate.
 - **Dictionary management.** Download third-party dictionaries such as Rime Ice, Rime Frost, Wanxiang and Chinese Wikipedia, or import your own (`.dict`, `.txt` or Sogou `.scel`). Each one can be enabled, disabled or removed separately, and downloaded ones can be updated.
-- **Learned words.** Pinyin and Shuangpin settings share one list. Search by characters or Pinyin, tap to change a reading, or long-press to select words for removal. You can also add a word or export the entire list. Changes take effect immediately.
+- **Learned words.** Open **Dictionaries and phrases → Learned words** from the settings home page or from Pinyin or Shuangpin settings to see the shared list. Search by characters or Pinyin, tap to change a reading, or long-press to select words for removal. You can also add a word or export the entire list. Changes take effect immediately.
 - **MoQi auxiliary-code filtering.** When many characters share a reading, press the filter key and type one or two MoQi code letters to narrow the list. You can use stroke filtering instead or turn it off.
 - **An editable toolbar.** Choose and arrange its buttons: voice, emoji, quick phrases, clipboard, text editing, undo and redo.
 

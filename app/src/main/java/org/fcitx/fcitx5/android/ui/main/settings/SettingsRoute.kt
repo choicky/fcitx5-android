@@ -139,6 +139,9 @@ sealed class SettingsRoute : Parcelable {
     }
 
     @Serializable
+    data object WordsAndPhrases : SettingsRoute()
+
+    @Serializable
     data object LearnedWords : SettingsRoute()
 
     @Serializable
@@ -250,6 +253,9 @@ sealed class SettingsRoute : Parcelable {
             fragment<ListFragment, ListConfig>(
                 typeMap = mapOf(typeOf<ListConfig.Params>() to ListConfig.Params.NavType)
             )
+            fragment<WordsAndPhrasesFragment, WordsAndPhrases> {
+                label = ctx.getString(R.string.words_and_phrases)
+            }
             fragment<LearnedWordsFragment, LearnedWords> {
                 label = ctx.getString(R.string.learned_words)
             }
@@ -258,7 +264,7 @@ sealed class SettingsRoute : Parcelable {
             }
             fragment<PunctuationEditorFragment, Punctuation>()
             fragment<QuickPhraseListFragment, QuickPhraseList> {
-                label = ctx.getString(R.string.quickphrase_editor)
+                label = ctx.getString(R.string.quick_phrases_title)
             }
             fragment<QuickPhraseEditFragment, QuickPhraseEdit>(
                 typeMap = mapOf(typeOf<QuickPhraseEdit.Param>() to QuickPhraseEdit.Param.NavType)

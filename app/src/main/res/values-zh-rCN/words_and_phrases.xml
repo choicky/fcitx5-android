@@ -1,0 +1,12 @@
+<resources>
+    <string name="words_and_phrases">词库与短语</string>
+    <string name="my_words">我的词</string>
+    <string name="learned_words_summary">打字时自动学会的词，按正常拼音输入</string>
+    <string name="dictionaries">词库</string>
+    <string name="manage_dictionaries">管理词库</string>
+    <string name="manage_dictionaries_summary">下载、导入、启用或停用词库</string>
+    <string name="phrases">短语</string>
+    <string name="custom_phrases">自定义短语</string>
+    <string name="custom_phrases_summary">用自己定的缩写，打出地址、常用语等</string>
+    <string name="quick_phrases_summary">先按触发键，再输入关键词</string>
+</resources>

@@ -25,6 +25,7 @@ import org.fcitx.fcitx5.android.core.RawConfig
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.ui.main.modified.MySwitchPreference
 import org.fcitx.fcitx5.android.utils.LongClickPreference
+import org.fcitx.fcitx5.android.utils.addPreference
 import org.fcitx.fcitx5.android.utils.buildDocumentsProviderIntent
 import org.fcitx.fcitx5.android.utils.buildPrimaryStorageIntent
 import org.fcitx.fcitx5.android.utils.config.ConfigDescriptor
@@ -61,7 +62,11 @@ object PreferenceScreenFactory {
         // TODO: needs some error handling
         val topLevelDesc = ConfigDescriptor.parseTopLevel(desc).getOrElse { throw it }
         screen.title = topLevelDesc.name
-        topLevelDesc.values.forEach {
+        topLevelDesc.forEachSettingsEntry(wordsAndPhrases = {
+            screen.addPreference(R.string.words_and_phrases) {
+                fragmentManager.primaryNavigationFragment!!.navigateWithAnim(SettingsRoute.WordsAndPhrases)
+            }
+        }) {
             general(context, fragmentManager, cfg.findByName(it.name), screen, it, store, save)
         }
         return screen
@@ -273,13 +278,6 @@ object PreferenceScreenFactory {
                 true
             }
             screen.addPreference(this)
-            if (descriptor is ConfigExternal && descriptor.knownType == ConfigExternal.ETy.PinyinDict) {
-                screen.addPreference(Preference(context).apply {
-                    setTitle(R.string.learned_words)
-                    isIconSpaceReserved = false
-                    setOnPreferenceClickListener { navigate(SettingsRoute.LearnedWords) }
-                })
-            }
         }
     }
 

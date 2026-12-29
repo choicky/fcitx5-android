@@ -115,9 +115,9 @@ class MainFragment : PaddingPreferenceFragment() {
                     SettingsRoute.Voice
                 )
                 addDestinationPreference(
-                    R.string.pinyin_dict,
+                    R.string.words_and_phrases,
                     R.drawable.ic_baseline_library_books_24,
-                    SettingsRoute.PinyinDict()
+                    SettingsRoute.WordsAndPhrases
                 )
                 addDestinationPreference(
                     R.string.plugins,
