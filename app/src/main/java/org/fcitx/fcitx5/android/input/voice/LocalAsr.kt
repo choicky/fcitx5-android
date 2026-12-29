@@ -5,6 +5,7 @@
 
 package org.fcitx.fcitx5.android.input.voice
 
+import org.fcitx.tinyasr.TinyAsr
 import java.io.File
 import java.util.Locale
 
@@ -66,6 +67,14 @@ internal enum class LocalAsrModel(
         streaming = true,
         production = true,
         requiredFiles = listOf("encoder.int8.onnx", "decoder.onnx", "joiner.int8.onnx", "tokens.txt")
+    ),
+
+    TinyAsrChinese(
+        "tinyasr-zh-Hans",
+        streaming = false,
+        requiredFiles = listOf(TinyAsr.MODEL, TinyAsr.VAD),
+        recommendationEligible = false,
+        production = false
     );
 
     fun missingFiles(modelDir: File): List<String> =
@@ -75,7 +84,7 @@ internal enum class LocalAsrModel(
         const val ROOT_DIR = "local-asr"
 
         /** Stable product order shared by the UI, recommendation, and D035 priority. */
-        val userVisibleEntries = listOf(XAsrOffline, XAsrStreaming960, FunAsrNano)
+        val userVisibleEntries = listOf(XAsrOffline, XAsrStreaming960, FunAsrNano, TinyAsrChinese)
 
         /** D035 traverses the same order, but retains its independent eligibility rules. */
         val fallbackEntries = userVisibleEntries
@@ -247,7 +256,8 @@ internal data class LocalAsrMetrics(
     val stopToFinalMillis: Long?,
     val finalChars: Int,
     /** Process PSS right after the final result, i.e. with the model loaded; null if unknown. */
-    val processPssMb: Long? = null
+    val processPssMb: Long? = null,
+    val segmented: Boolean = false
 ) {
     val rtf: Double
         get() = if (audioMillis > 0) decodeMillis.toDouble() / audioMillis else 0.0
@@ -255,7 +265,8 @@ internal data class LocalAsrMetrics(
     fun summary() = "model=${model.name} threads=$threads " +
             "load=${loadMillis?.let { "${it}ms" } ?: "cached"} audio=${audioMillis}ms " +
             "firstPartial=${firstPartialMillis?.let { "${it}ms" } ?: "-"} partials=$partials " +
-            "decode=${decodeMillis}ms rtf=${"%.3f".format(Locale.ROOT, rtf)} " +
+            (if (segmented) "decode=per-segment " else
+                "decode=${decodeMillis}ms rtf=${"%.3f".format(Locale.ROOT, rtf)} ") +
             "stopToFinal=${stopToFinalMillis?.let { "${it}ms" } ?: "-"} finalChars=$finalChars " +
             "pss=${processPssMb?.let { "${it}MB" } ?: "-"}"
 }

@@ -148,11 +148,12 @@ internal data class VoiceSelection(
  */
 internal data class LocalStatus(
     val runtimeAvailable: Boolean,
-    val installed: Set<LocalAsrModel>
+    val installed: Set<LocalAsrModel>,
+    val hasEngine: (LocalAsrModel) -> Boolean = { true }
 ) {
     /** Selectable as a current service: enabled, installed, and this build can run it. */
     fun usable(model: LocalAsrModel, selection: VoiceSelection) =
-        runtimeAvailable && model in LocalAsrModel.userVisibleEntries &&
+        runtimeAvailable && hasEngine(model) && model in LocalAsrModel.userVisibleEntries &&
                 model in installed && selection.isEnabled(AsrServiceId.Local(model))
 }
 
@@ -269,7 +270,7 @@ internal fun resolveCurrentService(
             else -> AsrResolution.NeedsSystemAuthorization
         }
         is AsrServiceId.Local -> when {
-            !local.runtimeAvailable ->
+            !local.runtimeAvailable || !local.hasEngine(current.model) ->
                 AsrResolution.CurrentUnavailable(current, UnavailableReason.NoLocalRuntime)
             current.model !in local.installed ->
                 AsrResolution.CurrentUnavailable(current, UnavailableReason.LocalModelFilesMissing)

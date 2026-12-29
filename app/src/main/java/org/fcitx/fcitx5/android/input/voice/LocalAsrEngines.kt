@@ -14,12 +14,17 @@ import com.k2fsa.sherpa.onnx.OnlineModelConfig
 import com.k2fsa.sherpa.onnx.OnlineRecognizer
 import com.k2fsa.sherpa.onnx.OnlineRecognizerConfig
 import com.k2fsa.sherpa.onnx.OnlineTransducerModelConfig
+import timber.log.Timber
+import org.fcitx.tinyasr.TinyAsr
 import java.io.File
 
 /** sherpa-onnx v1.13.8 is included in every build variant. */
 internal object LocalAsrEngines {
 
     const val AVAILABLE = true
+
+    fun available(model: LocalAsrModel) =
+        if (model == LocalAsrModel.TinyAsrChinese) TinyAsr.available else AVAILABLE
 
     /**
      * Two 960 ms chunks of zero padding at stop. The previous one-chunk (960 ms)
@@ -42,6 +47,11 @@ internal object LocalAsrEngines {
 
     fun load(model: LocalAsrModel, modelDir: File, threads: Int): LocalAsrRecognizer =
         when (model) {
+            LocalAsrModel.TinyAsrChinese -> object : LocalAsrRecognizer {
+                private val engine = TinyAsr.open(modelDir, threads)
+                override fun newSession() = BufferingLocalAsrSession(engine::transcribe)
+                override fun release() = engine.close()
+            }
             LocalAsrModel.FunAsrNano -> funAsrNano(modelDir, threads)
             LocalAsrModel.XAsrOffline -> xAsrOffline(modelDir, threads)
             LocalAsrModel.XAsrStreaming960 -> zipformer(
@@ -114,9 +124,18 @@ internal object LocalAsrEngines {
             )
         )
         return object : LocalAsrRecognizer {
-            override fun newSession(): LocalAsrSession = BufferingLocalAsrSession { samples ->
+            override fun newSession(): LocalAsrSession {
+                return SegmentingLocalAsrSession({ index, audio, duration ->
+                    Timber.i("X-ASR segment=%d audio=%dms decode=%dms", index, audio, duration)
+                }) { samples ->
+                    // A new lease may overlap a cancelled session draining its last stream.
+                    synchronized(recognizer) { decode(samples) }
+                }
+            }
+
+            private fun decode(samples: FloatArray): String {
                 val stream = recognizer.createStream()
-                try {
+                return try {
                     stream.acceptWaveform(samples, AudioCapture.SAMPLE_RATE)
                     recognizer.decode(stream)
                     recognizer.getResult(stream).text

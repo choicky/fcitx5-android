@@ -136,7 +136,8 @@ class VoiceInputComponent : UniqueComponent<VoiceInputComponent>(), Dependent,
     /** Which on-device models are completely installed; nothing is loaded. */
     private fun localStatus() = LocalStatus(
         LocalAsrEngines.AVAILABLE,
-        LocalAsrModel.userVisibleEntries.filterTo(mutableSetOf()) { it.missingFiles(localAsrModelDir(it)).isEmpty() }
+        LocalAsrModel.userVisibleEntries.filterTo(mutableSetOf()) { it.missingFiles(localAsrModelDir(it)).isEmpty() },
+        LocalAsrEngines::available
     )
 
     /** The Local service of the current session's fallback backend, if it has one. */

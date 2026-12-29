@@ -22,9 +22,10 @@
 
 ## Local ASR
 
-- FunASR Nano、X-ASR 离线 INT8、X-ASR 960 ms 流式 INT8 均可在 Voice Settings
+- FunASR Nano、X-ASR 离线 INT8、X-ASR 960 ms 流式 INT8 和 tinyasr 中文 INT4 均可在 Voice Settings
   中由用户按需下载、启用、管理和使用；debug 与 release 均包含 Local ASR
   runtime 及其 JNI 库。
+- X-ASR 离线版自动分段识别长语音，录音上限仍为 180 秒。tinyasr 仅供 arm64-v8a 用户手动选择，模型按需下载或导入，不参与推荐或自动回落。
 - 旧 bilingual Zipformer 已移除，且本轮不做旧模型兼容迁移。
 - D035 本地回落顺序固定为：X-ASR 离线 → X-ASR 960 ms 流式 → FunASR Nano；每一步只
   选择已启用、完整安装且当前 runtime 可用的模型。
@@ -34,7 +35,7 @@
 
 ## 许可
 
-基于 [fcitx5-android](https://github.com/fcitx5-android/fcitx5-android)（LGPL-2.1）构建，对应源代码见上方两个 fork 的相应提交/标签。墨奇码表来自 `gaboolic/moqima-tables`（MIT），许可证文本见 [moqima-tables.LICENSE](https://github.com/choicky/fcitx5-chinese-addons/blob/08ff491454b0ff88d2112a461170b0ed455a658d/third_party/moqima-tables.LICENSE)。英文词库 `english_lexicon.tsv` 与系统中英短语表 `cn_en_phrases.tsv` 是 GPL-3.0-only 的可分离数据文件，源自 Rime Ice/Frost；许可文本见 fcitx5-chinese-addons 的 [data-licenses/english/NOTICE](https://github.com/choicky/fcitx5-chinese-addons/blob/08ff491454b0ff88d2112a461170b0ed455a658d/data-licenses/english/NOTICE)。
+基于 [fcitx5-android](https://github.com/fcitx5-android/fcitx5-android)构建。项目自有源码沿用 LGPL-2.1-or-later。由于应用内链接了 tinyasr，APK 整体按 GPL 第 3 版分发。对应源码见本发布标签、上方的 addons 提交、标签内的 `lib/tinyasr/revision` 和 `lib/tinyasr/build.sh`，以及随发布附带的 tinyasr 源码压缩包。词库、模型等独立数据各自沿用原许可证。墨奇码表来自 `gaboolic/moqima-tables`（MIT），许可证文本见 [moqima-tables.LICENSE](https://github.com/choicky/fcitx5-chinese-addons/blob/08ff491454b0ff88d2112a461170b0ed455a658d/third_party/moqima-tables.LICENSE)。英文词库 `english_lexicon.tsv` 与系统中英短语表 `cn_en_phrases.tsv` 是 GPL-3.0-only 的可分离数据文件，源自 Rime Ice/Frost；许可文本见 fcitx5-chinese-addons 的 [data-licenses/english/NOTICE](https://github.com/choicky/fcitx5-chinese-addons/blob/08ff491454b0ff88d2112a461170b0ed455a658d/data-licenses/english/NOTICE)。
 
 ## 本次更新（v0.1.3-fusion.21 → v0.1.3-fusion.22）
 

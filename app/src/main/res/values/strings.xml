@@ -529,4 +529,5 @@
     <string name="real_size">Real size (Display.getRealSize)</string>
     <string name="voice_model_x_asr_offline">X-ASR offline Chinese-English INT8 (punctuation)</string>
     <string name="voice_model_x_asr_streaming">X-ASR 960 ms streaming Chinese-English INT8 (punctuation)</string>
+    <string name="voice_model_tinyasr">tinyasr Chinese INT4 (small, with punctuation)</string>
 </resources>

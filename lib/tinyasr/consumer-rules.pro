@@ -1,0 +1,1 @@
+-keep class org.fcitx.tinyasr.Native { *; }

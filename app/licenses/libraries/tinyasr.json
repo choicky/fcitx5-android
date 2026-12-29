@@ -1,0 +1,11 @@
+{
+    "uniqueId": "dkaraush/tinyasr",
+    "name": "tinyasr",
+    "website": "https://github.com/dkaraush/tinyasr",
+    "description": "Chinese speech recognition engine and downloadable INT4 model",
+    "tag": "native",
+    "licenses": [
+        "GPL-3.0-or-later"
+    ],
+    "artifactVersion": "API 10"
+}

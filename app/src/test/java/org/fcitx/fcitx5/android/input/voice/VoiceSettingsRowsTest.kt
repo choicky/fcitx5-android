@@ -121,7 +121,8 @@ class VoiceSettingsRowsTest {
     @Test
     fun localCatalogUsesTheStableProductOrder() {
         assertEquals(
-            listOf(LocalAsrModel.XAsrOffline, LocalAsrModel.XAsrStreaming960, LocalAsrModel.FunAsrNano),
+            listOf(LocalAsrModel.XAsrOffline, LocalAsrModel.XAsrStreaming960,
+                LocalAsrModel.FunAsrNano, LocalAsrModel.TinyAsrChinese),
             ModelCatalogEntry.entries.map { it.model }
         )
     }

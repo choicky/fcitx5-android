@@ -1,0 +1,10 @@
+{
+    "uniqueId": "snakers4/silero-vad",
+    "name": "Silero VAD",
+    "website": "https://github.com/snakers4/silero-vad",
+    "description": "Voice activity detection model downloaded for tinyasr",
+    "tag": "native",
+    "licenses": [
+        "MIT"
+    ]
+}

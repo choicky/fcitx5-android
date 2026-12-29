@@ -76,6 +76,10 @@ jobs:
           sudo apt update
           sudo apt install -y extra-cmake-modules gettext
 
+      - name: Install the tinyasr Rust toolchain
+        shell: bash
+        run: rustup toolchain install "$(cat lib/tinyasr/rust-version)" --profile minimal --target aarch64-linux-android
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
 
@@ -161,6 +165,7 @@ jobs:
             echo "## 可追溯性"
             echo ""
             echo "- fcitx5-chinese-addons：\`$addon\`"
+            echo "- tinyasr：\`$(cat lib/tinyasr/revision)\`"
             echo "- MoQi 码表 SHA256：\`$table\`"
             echo "- fcitx5-android：\`$built\`（tag \`$RELEASE_TAG\`）"
             echo "- APK 文件名：\`$apk_name\`"
@@ -177,7 +182,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release create "$RELEASE_TAG" fcitx5-android-fusion-enhanced-release/*.apk \
+          archive="lib/tinyasr/build/native/tinyasr-$(cat lib/tinyasr/revision).tar.gz"
+          test -s "$archive"
+          gh release create "$RELEASE_TAG" "$archive" fcitx5-android-fusion-enhanced-release/*.apk \
             --repo "$GITHUB_REPOSITORY" \
             --title "fcitx5-android-fusion-enhanced $RELEASE_TAG" \
             --notes-file .github/moqi-release-notes.md \
