@@ -139,6 +139,9 @@ sealed class SettingsRoute : Parcelable {
     }
 
     @Serializable
+    data object LearnedWords : SettingsRoute()
+
+    @Serializable
     data class PinyinDict(val uri: String? = null) : SettingsRoute() {
         constructor(uri: Uri) : this(uri.toString())
     }
@@ -247,6 +250,9 @@ sealed class SettingsRoute : Parcelable {
             fragment<ListFragment, ListConfig>(
                 typeMap = mapOf(typeOf<ListConfig.Params>() to ListConfig.Params.NavType)
             )
+            fragment<LearnedWordsFragment, LearnedWords> {
+                label = ctx.getString(R.string.learned_words)
+            }
             fragment<PinyinDictionaryFragment, PinyinDict> {
                 label = ctx.getString(R.string.pinyin_dict)
             }

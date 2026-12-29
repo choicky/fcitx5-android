@@ -273,6 +273,13 @@ object PreferenceScreenFactory {
                 true
             }
             screen.addPreference(this)
+            if (descriptor is ConfigExternal && descriptor.knownType == ConfigExternal.ETy.PinyinDict) {
+                screen.addPreference(Preference(context).apply {
+                    setTitle(R.string.learned_words)
+                    isIconSpaceReserved = false
+                    setOnPreferenceClickListener { navigate(SettingsRoute.LearnedWords) }
+                })
+            }
         }
     }
 

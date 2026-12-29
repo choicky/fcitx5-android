@@ -40,6 +40,11 @@ interface FcitxAPI {
 
     fun translate(str: String, domain: String = "fcitx5"): String
 
+    suspend fun listLearnedWords(): LearnedWords
+    suspend fun addLearnedWord(entry: LearnedWord): WordResult
+    suspend fun removeLearnedWord(entry: LearnedWord): WordResult
+    suspend fun changeLearnedWord(entry: LearnedWord, reading: String): WordResult
+
     suspend fun save()
 
     suspend fun reloadConfig()

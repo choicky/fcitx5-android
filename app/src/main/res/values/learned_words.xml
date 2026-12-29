@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="learned_words">Learned words</string>
+    <string name="words_info">Changes apply immediately. Custom phrases have fixed codes and positions. English words learned in mixed input are stored separately.</string>
+    <string name="words_search">Search by characters or Pinyin</string>
+    <string name="words_count">Words: %1$d</string>
+    <string name="words_loading">Loading…</string>
+    <string name="words_empty">No words learned yet.</string>
+    <string name="words_no_match">No matching words.</string>
+    <string name="words_add">Add word</string>
+    <string name="words_change">Change Pinyin</string>
+    <string name="words_word">Word</string>
+    <string name="words_reading">Full Pinyin, e.g. pin\'yin</string>
+    <string name="words_delete">Delete selected (%1$d)</string>
+    <string name="words_confirm">Delete selected words (%1$d)?</string>
+    <string name="words_history">This also clears usage records for these readings. Words in the system dictionary can still appear.</string>
+    <string name="words_removed">Words deleted: %1$d.</string>
+    <string name="words_export">Export all…</string>
+    <string name="words_exported">Words exported: %1$d.</string>
+    <string name="words_export_failed">Could not export. Check the destination and write access.</string>
+    <string name="words_saved">Saved.</string>
+    <string name="words_busy">Finish composing your text first, then try again.</string>
+    <string name="words_invalid_reading">Use lowercase full Pinyin and separate syllables with apostrophes.</string>
+    <string name="words_invalid_word">Invalid word. Check its length and special characters.</string>
+    <string name="words_exists">This word and reading are already in the list.</string>
+    <string name="words_missing">This word and reading are no longer in the list.</string>
+    <string name="words_dictionary_failed">Could not save the personal dictionary. No changes applied.</string>
+    <string name="words_history_failed">Could not save usage records. Changes undone.</string>
+    <string name="words_rollback_failed">Save failed and the original file could not be restored. Back up your personal data first.</string>
+    <string name="words_internal">Could not access the personal dictionary. Try again later.</string>
+    <string name="words_unavailable">The Pinyin addon is unavailable.</string>
+</resources>
