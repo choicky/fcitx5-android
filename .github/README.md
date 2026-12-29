@@ -22,7 +22,7 @@
 
 | 方式 | 录音去哪里 | 需要准备 |
 |---|---|---|
-| 本地模型（X-ASR、FunASR Nano） | **只在手机上处理** | 在设置里下载模型，下载时需要联网 |
+| 本地模型（X-ASR、FunASR Nano、tinyasr 中文 INT4） | **只在手机上处理** | 在设置里下载模型，下载时需要联网 |
 | 豆包、阿里云千问、腾讯云 | 直接发送给你选择的服务商 | 自己的账号和密钥，密钥加密保存在手机上 |
 | 自建服务器 | 发送到你填写的服务器 | sherpa-onnx、FunASR 或兼容 OpenAI 转写接口的服务器 |
 | 系统语音识别 | 由手机的语音服务决定，可能联网 | 手机带有语音识别服务 |
@@ -62,7 +62,7 @@ A5:15:B7:4A:C4:C3:84:51:54:E1:7C:AD:D1:3D:02:75:BE:70:01:DD:CF:2B:97:2A:4F:2F:06
 | 中英混输、墨奇辅助码筛选 | **本项目新增**，在上述分支中开发，与 Windows 版共用 |
 | 语音输入、可编辑的工具栏、词库下载和管理 | **本项目新增** |
 | 第三方词库目录 | **本项目整理**，由 [fusion-dictionaries](https://github.com/choicky/fusion-dictionaries) 转换和发布，与 Windows 版共用；词库内容来自各上游项目 |
-| 本地语音识别 | [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx)，模型来自各自的作者 |
+| 本地语音识别 | [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) 和 [tinyasr](../lib/tinyasr)，模型来自各自的作者 |
 | 墨奇码表 | [gaboolic/moqima-tables](https://github.com/gaboolic/moqima-tables) |
 | 英文词表 | 整理自[雾凇拼音](https://github.com/iDvel/rime-ice)和[白霜拼音](https://github.com/gaboolic/rime-frost)，另加自选词 |
 
@@ -80,11 +80,11 @@ cd fcitx5-android
 BUILD_ABI=arm64-v8a ./gradlew :app:assembleDebug
 ```
 
-SDK、NDK 和 CMake 的版本以 [Versions.kt](../build-logic/convention/src/main/kotlin/Versions.kt) 为准。其他资料：[开发规则](../AGENTS.md)、[路线图](https://github.com/choicky/fusion-controller/blob/main/docs/ROADMAP.md)和[决策记录](https://github.com/choicky/fusion-controller/blob/main/docs/DECISIONS.md)。
+构建 arm64-v8a 还需按 [tinyasr 编译说明](../lib/tinyasr/README.md) 安装指定版本的 Rust。SDK、NDK 和 CMake 的版本以 [Versions.kt](../build-logic/convention/src/main/kotlin/Versions.kt) 为准。其他资料：[开发规则](../AGENTS.md)、[路线图](https://github.com/choicky/fusion-controller/blob/main/docs/ROADMAP.md)和[决策记录](https://github.com/choicky/fusion-controller/blob/main/docs/DECISIONS.md)。
 
 ## 许可证
 
-沿用官方版的 [LGPL-2.1](../LICENSE)。英文词表和中英短语表采用 GPL-3.0，第三方词库、语音模型和其他组件各自沿用原有许可证。
+项目自有源码沿用 [LGPL-2.1-or-later](../LICENSE)。由于应用内链接了 tinyasr，APK 整体按 [GPL 第 3 版](../lib/tinyasr/LICENSE-GPL-3.0) 分发。每次发布随附构建所用的 tinyasr 源码，详见[对应源码说明](../lib/tinyasr/README.md)。英文词表和中英短语表采用 GPL-3.0，第三方词库、语音模型和其他组件各自沿用原有许可证。
 
 ---
 
@@ -112,7 +112,7 @@ Clipboard management, themes, the emoji and symbol pickers and the candidate win
 
 | Option | Where the audio goes | What you need |
 |---|---|---|
-| On-device models (X-ASR, FunASR Nano) | **Processed on the phone only** | Download a model in settings, which needs a network connection |
+| On-device models (X-ASR, FunASR Nano, tinyasr Chinese INT4) | **Processed on the phone only** | Download a model in settings, which needs a network connection |
 | Doubao, Alibaba Cloud Qwen, Tencent Cloud | Sent directly to the provider you choose | Your own account and keys, stored encrypted on the phone |
 | Your own server | Sent to the server you enter | A sherpa-onnx or FunASR server, or one with an OpenAI-compatible transcription API |
 | System speech recognition | Decided by the phone's speech service, possibly online | A phone with a speech recognition service |
@@ -152,7 +152,7 @@ A5:15:B7:4A:C4:C3:84:51:54:E1:7C:AD:D1:3D:02:75:BE:70:01:DD:CF:2B:97:2A:4F:2F:06
 | Mixed Chinese–English input and MoQi auxiliary-code filtering | **Added by this project** in that fork and shared with Windows |
 | Voice input, editable toolbar, dictionary downloads and management | **Added by this project** |
 | Third-party dictionary catalogue | **Curated by this project**, converted and published in [fusion-dictionaries](https://github.com/choicky/fusion-dictionaries) and shared with Windows. The words come from the upstream projects |
-| On-device speech recognition | [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), with models from their own authors |
+| On-device speech recognition | [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) and [tinyasr](../lib/tinyasr), with models from their own authors |
 | MoQi code table | [gaboolic/moqima-tables](https://github.com/gaboolic/moqima-tables) |
 | English word list | Derived from [Rime Ice](https://github.com/iDvel/rime-ice) and [Rime Frost](https://github.com/gaboolic/rime-frost), plus words selected by this project |
 
@@ -170,8 +170,8 @@ cd fcitx5-android
 BUILD_ABI=arm64-v8a ./gradlew :app:assembleDebug
 ```
 
-[Versions.kt](../build-logic/convention/src/main/kotlin/Versions.kt) has the required SDK, NDK and CMake versions. See also the [development rules](../AGENTS.md), [roadmap](https://github.com/choicky/fusion-controller/blob/main/docs/ROADMAP.md) and [decision log](https://github.com/choicky/fusion-controller/blob/main/docs/DECISIONS.md).
+For arm64-v8a, install the pinned Rust toolchain as described in the [tinyasr build instructions](../lib/tinyasr/README.md). [Versions.kt](../build-logic/convention/src/main/kotlin/Versions.kt) has the required SDK, NDK and CMake versions. See also the [development rules](../AGENTS.md), [roadmap](https://github.com/choicky/fusion-controller/blob/main/docs/ROADMAP.md) and [decision log](https://github.com/choicky/fusion-controller/blob/main/docs/DECISIONS.md).
 
 ## Licence
 
-[LGPL-2.1](../LICENSE), like the official app. The English word list and Chinese–English phrase table are under GPL-3.0. Third-party dictionaries, speech models and other components keep their own licences.
+Project source remains [LGPL-2.1-or-later](../LICENSE). Because the app links tinyasr, the APK as a whole is distributed under [GPL version 3](../lib/tinyasr/LICENSE-GPL-3.0). Each release includes the tinyasr source used in the build. See [corresponding source](../lib/tinyasr/README.md). The English word list and Chinese–English phrase table are under GPL-3.0. Third-party dictionaries, speech models and other components keep their own licences.

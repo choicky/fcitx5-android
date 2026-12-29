@@ -53,6 +53,10 @@ jobs:
           sudo apt update
           sudo apt install -y extra-cmake-modules gettext
 
+      - name: Install the tinyasr Rust toolchain
+        shell: bash
+        run: rustup toolchain install "$(cat lib/tinyasr/rust-version)" --profile minimal --target aarch64-linux-android
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
 

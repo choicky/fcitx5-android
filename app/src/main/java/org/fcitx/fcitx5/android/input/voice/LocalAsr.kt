@@ -5,6 +5,7 @@
 
 package org.fcitx.fcitx5.android.input.voice
 
+import org.fcitx.tinyasr.TinyAsr
 import java.io.File
 import java.util.Locale
 
@@ -66,6 +67,14 @@ internal enum class LocalAsrModel(
         streaming = true,
         production = true,
         requiredFiles = listOf("encoder.int8.onnx", "decoder.onnx", "joiner.int8.onnx", "tokens.txt")
+    ),
+
+    TinyAsrChinese(
+        "tinyasr-zh-Hans",
+        streaming = false,
+        requiredFiles = listOf(TinyAsr.MODEL, TinyAsr.VAD),
+        recommendationEligible = false,
+        production = false
     );
 
     fun missingFiles(modelDir: File): List<String> =
@@ -75,7 +84,7 @@ internal enum class LocalAsrModel(
         const val ROOT_DIR = "local-asr"
 
         /** Stable product order shared by the UI, recommendation, and D035 priority. */
-        val userVisibleEntries = listOf(XAsrOffline, XAsrStreaming960, FunAsrNano)
+        val userVisibleEntries = listOf(XAsrOffline, XAsrStreaming960, FunAsrNano, TinyAsrChinese)
 
         /** D035 traverses the same order, but retains its independent eligibility rules. */
         val fallbackEntries = userVisibleEntries

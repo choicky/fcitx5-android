@@ -146,7 +146,11 @@ class VoiceSettingsFragment : PaddingPreferenceFragment() {
     private fun systemAvailable() = SpeechRecognizer.isRecognitionAvailable(requireContext())
 
     private fun localStatus() =
-        LocalStatus(LocalAsrEngines.AVAILABLE, LocalAsrModel.userVisibleEntries.filterTo(mutableSetOf(), ::modelInstalled))
+        LocalStatus(
+            LocalAsrEngines.AVAILABLE,
+            LocalAsrModel.userVisibleEntries.filterTo(mutableSetOf(), ::modelInstalled),
+            LocalAsrEngines::available
+        )
 
     private fun label(service: AsrServiceId): String = when (service) {
         AsrServiceId.External -> getString(R.string.voice_external_android)
@@ -188,6 +192,7 @@ class VoiceSettingsFragment : PaddingPreferenceFragment() {
             LocalAsrModel.FunAsrNano -> R.string.voice_model_b
             LocalAsrModel.XAsrOffline -> R.string.voice_model_x_asr_offline
             LocalAsrModel.XAsrStreaming960 -> R.string.voice_model_x_asr_streaming
+            LocalAsrModel.TinyAsrChinese -> R.string.voice_model_tinyasr
         }
     )
 
@@ -544,6 +549,10 @@ class VoiceSettingsFragment : PaddingPreferenceFragment() {
 
     private fun modelRowOf(entry: ModelCatalogEntry, selection: VoiceSelection = store.load()): ModelRow {
         val model = entry.model
+        if (!LocalAsrEngines.available(model)) {
+            val actions = if (modelInstalled(model)) listOf(ModelAction.Remove) else emptyList()
+            return ModelRow(ModelStatus.NotInstalled, actions)
+        }
         val busy = ModelJobs.isRunning(model)
         return modelRow(
             // no file checks while a task runs: its model is not installed until it finishes
@@ -559,6 +568,7 @@ class VoiceSettingsFragment : PaddingPreferenceFragment() {
 
     /** One short line: status and next step. Source, licence, size and limits are in the details. */
     private fun modelSummary(entry: ModelCatalogEntry, row: ModelRow = modelRowOf(entry)): String {
+        if (!LocalAsrEngines.available(entry.model)) return getString(R.string.voice_reason_no_runtime)
         val size = megabytes(entry.downloadTotalBytes)
         return when (row.status) {
             ModelStatus.NotInstalled -> getString(

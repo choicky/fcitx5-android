@@ -202,7 +202,7 @@ class AsrSelectionTest {
 
     @Test
     fun recommendationEligibilityDefaultsToTrueForEveryLocalModel() {
-        assertTrue(LocalAsrModel.entries.all { it.recommendationEligible })
+        assertTrue(LocalAsrModel.entries.filterNot { it == LocalAsrModel.TinyAsrChinese }.all { it.recommendationEligible })
     }
 
     @Test
@@ -319,7 +319,7 @@ class AsrSelectionTest {
         AsrServiceId.entries.filter { it.external }
             .forEach { assertEquals(VoiceBackendKind.LocalAsr(model), fallbackTarget(it, selection(it), localReady)) }
         assertNull(fallbackTarget(null, selection(null), localReady))
-        assertTrue(LocalAsrModel.entries.all { it.production })
+        assertTrue(LocalAsrModel.entries.filterNot { it == LocalAsrModel.TinyAsrChinese }.all { it.production })
     }
 
     @Test

@@ -5,6 +5,7 @@
 
 package org.fcitx.fcitx5.android.input.voice
 
+import org.fcitx.tinyasr.TinyAsr
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -139,8 +140,24 @@ internal data class ModelCatalogEntry(
             limitation = "Fixed archive download; package has no embedded LICENSE/NOTICE, so distribution attribution remains recorded in the details."
         )
 
+        val TinyAsrChinese = ModelCatalogEntry(
+            model = LocalAsrModel.TinyAsrChinese,
+            version = TinyAsr.REVISION,
+            files = listOf(
+                ModelFile(TinyAsr.MODEL, 37248441, "5c381dab6ed388ac485c957835e3fe0d67edaebf00c98163b0666dabab478eea"),
+                ModelFile(TinyAsr.VAD, 1936861, "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13")
+            ),
+            downloadBase = "https://raw.githubusercontent.com/dkaraush/tinyasr/${TinyAsr.REVISION}/models",
+            sourceName = "dkaraush/tinyasr",
+            sourceUrl = "https://github.com/dkaraush/tinyasr/tree/${TinyAsr.REVISION}/models",
+            license = "tinyasr engine and model GPL-3.0-or-later, Silero VAD MIT",
+            licenseUrl = "https://github.com/dkaraush/tinyasr/blob/${TinyAsr.REVISION}/README.md#license",
+            attribution = "dkaraush/tinyasr, Silero Team. Upstream reports training mainly on YODAS v3 (CC BY 3.0).",
+            licenseAuditComplete = false
+        )
+
         /** User-facing model-management order; eligibility is separate. */
-        val entries = listOf(XAsrOffline, XAsrStreaming960, FunAsrNano)
+        val entries = listOf(XAsrOffline, XAsrStreaming960, FunAsrNano, TinyAsrChinese)
 
         private val HF_RESOLVE = Regex("""https://huggingface\.co/([^/]+/[^/]+)/resolve/([0-9a-f]{40})/?""")
 

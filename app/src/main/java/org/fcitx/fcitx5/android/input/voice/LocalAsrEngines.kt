@@ -15,12 +15,16 @@ import com.k2fsa.sherpa.onnx.OnlineRecognizer
 import com.k2fsa.sherpa.onnx.OnlineRecognizerConfig
 import com.k2fsa.sherpa.onnx.OnlineTransducerModelConfig
 import timber.log.Timber
+import org.fcitx.tinyasr.TinyAsr
 import java.io.File
 
 /** sherpa-onnx v1.13.8 is included in every build variant. */
 internal object LocalAsrEngines {
 
     const val AVAILABLE = true
+
+    fun available(model: LocalAsrModel) =
+        if (model == LocalAsrModel.TinyAsrChinese) TinyAsr.available else AVAILABLE
 
     /**
      * Two 960 ms chunks of zero padding at stop. The previous one-chunk (960 ms)
@@ -43,6 +47,11 @@ internal object LocalAsrEngines {
 
     fun load(model: LocalAsrModel, modelDir: File, threads: Int): LocalAsrRecognizer =
         when (model) {
+            LocalAsrModel.TinyAsrChinese -> object : LocalAsrRecognizer {
+                private val engine = TinyAsr.open(modelDir, threads)
+                override fun newSession() = BufferingLocalAsrSession(engine::transcribe)
+                override fun release() = engine.close()
+            }
             LocalAsrModel.FunAsrNano -> funAsrNano(modelDir, threads)
             LocalAsrModel.XAsrOffline -> xAsrOffline(modelDir, threads)
             LocalAsrModel.XAsrStreaming960 -> zipformer(
