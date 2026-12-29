@@ -15,14 +15,14 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runInterruptible
 import timber.log.Timber
 import java.io.File
 
 /**
- * Local ASR records from the Fcitx-owned [AudioCapture] and
- * feeds a sherpa-onnx recognizer from [LocalAsrRecognizerCache]: a streaming model decodes while
- * audio arrives, a non-streaming one decodes the buffered utterance on stop. Partial text is only
- * logged, never shown in the editor. The final text goes through [VoiceBackend.Events.onFinal].
+ * Capture feeds the leased recognizer. Streaming decodes incrementally, X-ASR offline
+ * queues long segments, and other offline models buffer until stop. Only the final
+ * result goes through [VoiceBackend.Events.onFinal].
  */
 internal class LocalAsrBackend(
     private val scope: CoroutineScope,
@@ -213,7 +213,12 @@ internal class LocalAsrBackend(
         val text = try {
             val target = openSession() ?: error("recognizer unavailable")
             val t0 = System.nanoTime()
-            target.finish().also { decodeNanos += System.nanoTime() - t0 }
+            if (target is SegmentingLocalAsrSession) {
+                // Cancellation interrupts only the wait. release() joins the native call.
+                runInterruptible { target.finish() }
+            } else {
+                target.finish().also { decodeNanos += System.nanoTime() - t0 }
+            }
         } catch (e: Exception) {
             fail(token, events, "${model.name} decode failed: ${e.javaClass.simpleName}: ${e.message}")
             return
@@ -227,6 +232,7 @@ internal class LocalAsrBackend(
             firstPartialMillis = firstPartialMillis,
             partials = partials,
             decodeMillis = decodeNanos / 1_000_000,
+            segmented = current.session is SegmentingLocalAsrSession,
             stopToFinalMillis = stopRequestedAt.takeIf { it > 0 }?.let { finalAt - it },
             finalChars = text.length,
             // measured after stop-to-final, so it does not skew the latency above

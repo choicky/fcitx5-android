@@ -245,11 +245,28 @@ device PASS from compilation or a local APK.
    use existing actions. Existing downloads must retain progress/pause/resume/cancel.
    Confirm no section/style/button/layout changes beyond the two added rows.
 
-The current capture bounds are D081: the common 180 s safety ceiling, lowered to
-30 s for the pinned FunASR Nano export. The earlier approximately 60 s cutoff
-statement belongs to the 2026-10-02 batch and is superseded by D081. Do not test
-or implement 90/120 s, 5-minute accumulation, Nano segmentation or longer
-recording in this batch; those are separate future decisions.
+[D081](https://github.com/choicky/fusion-controller/blob/main/docs/DECISIONS.md#d081--bounded-asr-capture-duration-policy)
+keeps the common 180 s capture ceiling for both X-ASR models. Nano stays at 30 s.
+The October batch's earlier 60 s cutoff and exclusion of segmentation and
+longer recordings describe that batch only.
+
+**Current change (2026-12-29, device check pending).** For offline INT8 only,
+each full 35 s buffer selects the earliest minimum-energy 300 ms window with
+centre at or after 20 s. Its last possible centre is 34.85 s. If input continues,
+a single worker decodes through the chosen centre while capture retains the
+remaining samples. Stopping at or below 35 s still gives one decode. The session
+joins nonempty results with a space only between ASCII letters or digits and
+returns one final. A failed segment rejects the entire result.
+
+**Phone evidence.** The owner observed failure on long offline speech.
+No exact duration, device model or log was recorded.
+
+**Host evidence.** On x86_64 with sherpa-onnx 1.13.8 and the offline pin above,
+40.08 s decoded and 40.10 s failed at
+`/encoder/0/layers.0/self_attn_weights/Reshape_3`. The shapes suggest a fixed
+3999-entry relative-position table (about 2000 frames of 20 ms). This explains
+the margin below 40 s. Quiet cuts yielded complete text for 48.5, 97 and 167 s
+where unsegmented decoding failed. Hard 10 s cuts split words.
 
 ## Release evidence (2026-10-02)
 

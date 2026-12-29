@@ -14,6 +14,7 @@ import com.k2fsa.sherpa.onnx.OnlineModelConfig
 import com.k2fsa.sherpa.onnx.OnlineRecognizer
 import com.k2fsa.sherpa.onnx.OnlineRecognizerConfig
 import com.k2fsa.sherpa.onnx.OnlineTransducerModelConfig
+import timber.log.Timber
 import java.io.File
 
 /** sherpa-onnx v1.13.8 is included in every build variant. */
@@ -114,9 +115,18 @@ internal object LocalAsrEngines {
             )
         )
         return object : LocalAsrRecognizer {
-            override fun newSession(): LocalAsrSession = BufferingLocalAsrSession { samples ->
+            override fun newSession(): LocalAsrSession {
+                return SegmentingLocalAsrSession({ index, audio, duration ->
+                    Timber.i("X-ASR segment=%d audio=%dms decode=%dms", index, audio, duration)
+                }) { samples ->
+                    // A new lease may overlap a cancelled session draining its last stream.
+                    synchronized(recognizer) { decode(samples) }
+                }
+            }
+
+            private fun decode(samples: FloatArray): String {
                 val stream = recognizer.createStream()
-                try {
+                return try {
                     stream.acceptWaveform(samples, AudioCapture.SAMPLE_RATE)
                     recognizer.decode(stream)
                     recognizer.getResult(stream).text

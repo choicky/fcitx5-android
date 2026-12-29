@@ -247,7 +247,8 @@ internal data class LocalAsrMetrics(
     val stopToFinalMillis: Long?,
     val finalChars: Int,
     /** Process PSS right after the final result, i.e. with the model loaded; null if unknown. */
-    val processPssMb: Long? = null
+    val processPssMb: Long? = null,
+    val segmented: Boolean = false
 ) {
     val rtf: Double
         get() = if (audioMillis > 0) decodeMillis.toDouble() / audioMillis else 0.0
@@ -255,7 +256,8 @@ internal data class LocalAsrMetrics(
     fun summary() = "model=${model.name} threads=$threads " +
             "load=${loadMillis?.let { "${it}ms" } ?: "cached"} audio=${audioMillis}ms " +
             "firstPartial=${firstPartialMillis?.let { "${it}ms" } ?: "-"} partials=$partials " +
-            "decode=${decodeMillis}ms rtf=${"%.3f".format(Locale.ROOT, rtf)} " +
+            (if (segmented) "decode=per-segment " else
+                "decode=${decodeMillis}ms rtf=${"%.3f".format(Locale.ROOT, rtf)} ") +
             "stopToFinal=${stopToFinalMillis?.let { "${it}ms" } ?: "-"} finalChars=$finalChars " +
             "pss=${processPssMb?.let { "${it}MB" } ?: "-"}"
 }
