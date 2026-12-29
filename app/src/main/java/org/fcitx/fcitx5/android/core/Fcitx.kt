@@ -75,6 +75,18 @@ class Fcitx(private val context: Context) : FcitxAPI, FcitxLifecycleOwner {
 
     override fun translate(str: String, domain: String) = getFcitxTranslation(domain, str)
 
+    override suspend fun listLearnedWords() =
+        withFcitxContext { LearnedWordBridge.list() }
+
+    override suspend fun addLearnedWord(entry: LearnedWord) =
+        withFcitxContext { LearnedWordBridge.edit(entry) }
+
+    override suspend fun removeLearnedWord(entry: LearnedWord) =
+        withFcitxContext { LearnedWordBridge.edit(entry, remove = true) }
+
+    override suspend fun changeLearnedWord(entry: LearnedWord, reading: String) =
+        withFcitxContext { LearnedWordBridge.edit(entry, reading) }
+
     override suspend fun save() = withFcitxContext { saveFcitxState() }
     override suspend fun reloadConfig() = withFcitxContext { reloadFcitxConfig() }
 

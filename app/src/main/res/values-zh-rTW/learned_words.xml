@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="learned_words">學過的詞</string>
+    <string name="words_info">修改立即生效。自訂短語有固定的編碼和位置，中英混輸學到的英文詞也單獨儲存。</string>
+    <string name="words_search">輸入漢字或拼音查找</string>
+    <string name="words_count">共 %1$d 個詞</string>
+    <string name="words_loading">正在讀取…</string>
+    <string name="words_empty">還沒有學過的詞。</string>
+    <string name="words_no_match">沒有找到符合的詞。</string>
+    <string name="words_add">新增詞</string>
+    <string name="words_change">改拼音</string>
+    <string name="words_word">詞</string>
+    <string name="words_reading">全拼，用英文單引號分隔音節</string>
+    <string name="words_delete">刪除所選（%1$d）</string>
+    <string name="words_confirm">刪除選取的 %1$d 個詞？</string>
+    <string name="words_history">同時清除對應讀音的使用記錄。系統詞庫中的詞仍可能出現。</string>
+    <string name="words_removed">已確認刪除 %1$d 個詞。</string>
+    <string name="words_export">匯出全部…</string>
+    <string name="words_exported">已匯出 %1$d 個詞。</string>
+    <string name="words_export_failed">未能匯出，請檢查儲存位置和寫入權限。</string>
+    <string name="words_saved">已儲存。</string>
+    <string name="words_busy">請先把正在輸入的內容打完，再試一次。</string>
+    <string name="words_invalid_reading">拼音無效，請用小寫全拼，音節之間用英文單引號分隔。</string>
+    <string name="words_invalid_word">詞的內容無效，請檢查長度和特殊字元。</string>
+    <string name="words_exists">這個詞和讀音已經在清單裡了。</string>
+    <string name="words_missing">清單裡已經沒有這個詞和讀音了。</string>
+    <string name="words_dictionary_failed">個人詞庫儲存失敗，修改未生效。</string>
+    <string name="words_history_failed">使用記錄儲存失敗，已復原修改。</string>
+    <string name="words_rollback_failed">儲存失敗，未能還原原始檔案。請先備份個人資料。</string>
+    <string name="words_internal">未能處理個人詞庫，請稍後再試。</string>
+    <string name="words_unavailable">拼音附加元件無法使用。</string>
+</resources>

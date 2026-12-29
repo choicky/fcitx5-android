@@ -1,0 +1,13 @@
+<resources>
+    <string name="words_and_phrases">Dictionaries and phrases</string>
+    <string name="my_words">My words</string>
+    <string name="learned_words_summary">Words learned as you type. Enter them with normal Pinyin.</string>
+    <string name="dictionaries">Dictionaries</string>
+    <string name="manage_dictionaries">Manage dictionaries</string>
+    <string name="manage_dictionaries_summary">Download, import, enable or disable dictionaries</string>
+    <string name="phrases">Phrases</string>
+    <string name="custom_phrases">Custom phrases</string>
+    <string name="custom_phrases_summary">Use your own abbreviations for addresses, common phrases and more</string>
+    <string name="quick_phrases_title">@string/quickphrase</string>
+    <string name="quick_phrases_summary">Press the trigger key, then type a keyword</string>
+</resources>

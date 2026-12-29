@@ -48,6 +48,7 @@
 #include "nativestreambuf.h"
 #include "helper-types.h"
 #include "object-conversion.h"
+#include "learned-words.h"
 
 
 class Fcitx {
@@ -1325,3 +1326,32 @@ Java_org_fcitx_fcitx5_android_utils_Ini_writeAsIni(JNIEnv *env, jclass clazz, js
 }
 
 #pragma GCC diagnostic pop
+
+extern "C" JNIEXPORT jint JNICALL
+Java_org_fcitx_fcitx5_android_core_LearnedWordBridge_listWords(JNIEnv *env, jobject, jobject output) {
+    RETURN_VALUE_IF_NOT_RUNNING(wordError)
+    try {
+        auto *addon = Fcitx::Instance().getAddonInstance("pinyin");
+        return addon ? copyWords(env, output, addon) : missingPinyin;
+    } catch (...) {
+        return wordError;
+    }
+}
+
+extern "C" JNIEXPORT jint JNICALL
+Java_org_fcitx_fcitx5_android_core_LearnedWordBridge_editWord(
+        JNIEnv *env, jobject, jbyteArray word, jbyteArray reading, jbyteArray replacement, jboolean remove) {
+    RETURN_VALUE_IF_NOT_RUNNING(wordError)
+    try {
+        auto *addon = Fcitx::Instance().getAddonInstance("pinyin");
+        if (!addon) return missingPinyin;
+        auto key = wordText(env, reading);
+        auto value = wordText(env, word);
+        if (remove) return static_cast<jint>(addon->call<fcitx::IPinyinEngine::removeUserWord>(key, value));
+        if (replacement) return static_cast<jint>(addon->call<fcitx::IPinyinEngine::changeUserWordReading>(
+                key, value, wordText(env, replacement)));
+        return static_cast<jint>(addon->call<fcitx::IPinyinEngine::addUserWord>(key, value));
+    } catch (...) {
+        return wordError;
+    }
+}

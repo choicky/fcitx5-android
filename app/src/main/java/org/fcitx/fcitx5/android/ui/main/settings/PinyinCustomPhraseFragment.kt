@@ -226,12 +226,7 @@ class PinyinCustomPhraseFragment : Fragment(), OnItemChangedListener<PinyinCusto
 
     override fun onStart() {
         super.onStart()
-        lifecycleScope.launch {
-            val title = viewModel.fcitx.runOnReady {
-                translate(MANAGE_CUSTOM_PHRASE, CHINESE_ADDONS_DOMAIN)
-            }
-            viewModel.setToolbarTitle(title)
-        }
+        viewModel.setToolbarTitle(getString(R.string.custom_phrases))
     }
 
     override fun onStop() {
@@ -250,7 +245,6 @@ class PinyinCustomPhraseFragment : Fragment(), OnItemChangedListener<PinyinCusto
         const val KEY = "Key"
         const val ORDER = "Order"
         const val PHRASE = "Phrase"
-        const val MANAGE_CUSTOM_PHRASE = "Manage Custom Phrase"
     }
 
 }

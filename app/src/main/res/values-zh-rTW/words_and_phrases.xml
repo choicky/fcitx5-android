@@ -1,0 +1,13 @@
+<resources>
+    <string name="words_and_phrases">詞庫與片語</string>
+    <string name="my_words">我的詞</string>
+    <string name="learned_words_summary">打字時自動學會的詞，按正常拼音輸入</string>
+    <string name="dictionaries">詞庫</string>
+    <string name="manage_dictionaries">管理詞庫</string>
+    <string name="manage_dictionaries_summary">下載、匯入、啟用或停用詞庫</string>
+    <string name="phrases">片語</string>
+    <string name="custom_phrases">自訂片語</string>
+    <string name="custom_phrases_summary">用自己設定的縮寫，打出地址、常用語等</string>
+    <string name="quick_phrases_title">快捷片語</string>
+    <string name="quick_phrases_summary">先按觸發鍵，再輸入關鍵字</string>
+</resources>
